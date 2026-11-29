@@ -119,6 +119,8 @@ public partial class PlayerControl : UserControl
     private int _readAdded;
     private bool _skip;
     private bool _skipHeld;
+    private bool _autoHeld;
+    private bool _autoBeforeHold;
     private int _currentAct = -1;
     private string? _endingName;
     private readonly List<RollbackSnapshot> _rollback = new();
@@ -292,6 +294,7 @@ public partial class PlayerControl : UserControl
         Hud.BeginAnimation(OpacityProperty, null);
         Hud.Opacity = 1;
         _auto = false;
+        _autoHeld = false;
         _history.Clear();
         _historyVoices.Clear();
         _skip = false;
@@ -1553,6 +1556,7 @@ public partial class PlayerControl : UserControl
         ChoicePanel.Visibility = Visibility.Collapsed;
         ChoicePanel.Children.Clear();
         _auto = false;
+        _autoHeld = false;
         _autoTimer?.Stop();
         AutoButton.Content = "自动";
         _skip = false;
@@ -2129,10 +2133,12 @@ public partial class PlayerControl : UserControl
         ChoicePanel.Children.Clear();
     }
 
+    private void UpdateAutoButton() => AutoButton.Content = _auto ? "自动·开" : "自动";
+
     private void Auto_Click(object sender, RoutedEventArgs e)
     {
         _auto = !_auto;
-        AutoButton.Content = _auto ? "自动·开" : "自动";
+        UpdateAutoButton();
         if (_auto) ScheduleAuto();
         else _autoTimer?.Stop();
     }
@@ -2187,34 +2193,48 @@ public partial class PlayerControl : UserControl
         var panel = new StackPanel();
         panel.Children.Add(new TextBlock
         {
-            Text = "按 Esc 返回游戏 · 面板空白处也可以关闭",
+            Text = "按 Esc 返回游戏 · 面板空白处也可以关闭 · Shift 长按跳过 · Ctrl 长按自动",
             FontFamily = new FontFamily("Microsoft YaHei UI"),
-            FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+            FontSize = 16,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC6, 0xDD)),
+            TextWrapping = TextWrapping.Wrap,
             Margin = new Thickness(0, 0, 0, 20),
         });
 
         void AddButton(string label, Action action, bool primary = false)
         {
+            var foreground = new SolidColorBrush(primary
+                ? Color.FromRgb(0xFF, 0xD7, 0x9A)
+                : Colors.White);
+            var content = new TextBlock
+            {
+                Text = label,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 23,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = foreground,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            content.SetValue(TextOptions.TextRenderingModeProperty, TextRenderingMode.Grayscale);
             var button = new Button
             {
-                Content = label,
-                Width = 420,
-                Height = 54,
+                Content = content,
+                Width = 460,
+                Height = 58,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 10),
                 FontFamily = new FontFamily("Microsoft YaHei UI"),
-                FontSize = 20,
+                FontSize = 23,
+                FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand,
-                Foreground = new SolidColorBrush(primary
-                    ? Color.FromRgb(0xFF, 0xCF, 0x87)
-                    : Color.FromRgb(0xEE, 0xF1, 0xFF)),
+                Foreground = foreground,
                 Background = new SolidColorBrush(primary
                     ? Color.FromRgb(0x2A, 0x24, 0x1A)
                     : Color.FromRgb(0x1A, 0x24, 0x33)),
                 BorderBrush = new SolidColorBrush(primary
                     ? Color.FromRgb(0xFF, 0xCF, 0x87)
-                    : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+                    : Color.FromArgb(0x55, 0xFF, 0xFF, 0xFF)),
                 BorderThickness = new Thickness(1),
             };
             button.Click += (_, _) => action();
@@ -3195,13 +3215,26 @@ public partial class PlayerControl : UserControl
             e.Handled = true;
             return;
         }
-        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        if (e.Key is Key.LeftShift or Key.RightShift)
         {
             if (!_skipHeld)
             {
                 _skipHeld = true;
                 if (_typing) FinishTyping();
                 UpdateSkipButton();
+                ScheduleAuto();
+            }
+            e.Handled = true;
+            return;
+        }
+        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        {
+            if (!_autoHeld)
+            {
+                _autoHeld = true;
+                _autoBeforeHold = _auto;
+                _auto = true;
+                UpdateAutoButton();
                 ScheduleAuto();
             }
             e.Handled = true;
@@ -3292,10 +3325,21 @@ public partial class PlayerControl : UserControl
 
     private void OnKeyUp(object sender, KeyEventArgs e)
     {
-        if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        if (e.Key is Key.LeftShift or Key.RightShift)
         {
             _skipHeld = false;
             UpdateSkipButton();
+            e.Handled = true;
+        }
+        else if (e.Key is Key.LeftCtrl or Key.RightCtrl)
+        {
+            if (_autoHeld)
+            {
+                _auto = _autoBeforeHold;
+                _autoHeld = false;
+                UpdateAutoButton();
+                if (!_auto) _autoTimer?.Stop();
+            }
             e.Handled = true;
         }
     }
@@ -3540,7 +3584,7 @@ public partial class PlayerControl : UserControl
 
         panel.Children.Add(new TextBlock
         {
-            Text = "设置保存在 saves/settings.json；按住 Ctrl 也可以临时快进。",
+            Text = "设置保存在 saves/settings.json；Shift 长按跳过，Ctrl 长按自动。文字速度和音量都在上方设置。",
             FontFamily = new FontFamily("Microsoft YaHei UI"),
             FontSize = 14,
             TextWrapping = TextWrapping.Wrap,
