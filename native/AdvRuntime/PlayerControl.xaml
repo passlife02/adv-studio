@@ -161,7 +161,7 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Button x:Name="StartButton" Content="开始游戏" Width="360" Height="64"
+                        <Button x:Name="StartButton" Content="开始游戏" Width="360" Height="64" Style="{StaticResource TitleButton}"
                                 FontFamily="Microsoft YaHei UI" FontSize="24" Foreground="#120C04"
                                 Background="#FFCF87" BorderThickness="0" Cursor="Hand"
                                 Click="StartButton_Click">
@@ -284,13 +284,13 @@
                 <Grid x:Name="GalleryFull" Visibility="Collapsed" Background="#FF05070B"
                       Panel.ZIndex="75" MouseLeftButtonDown="GalleryFull_MouseLeftButtonDown">
                     <Image x:Name="GalleryFullImage" Stretch="Uniform" Margin="120,70,120,120"/>
-                    <Button x:Name="GalleryFullPrev" Content="‹" Width="56" Height="76"
+                    <Button x:Name="GalleryFullPrev" Content="‹" Width="56" Height="76" Style="{StaticResource TitleButton}"
                             AutomationProperties.Name="全屏上一张"
                             HorizontalAlignment="Left" VerticalAlignment="Center" Margin="28,0,0,0"
                             FontFamily="Segoe UI" FontSize="34" Foreground="#EEF1FF"
                             Background="#B00A1018" BorderBrush="#44FFFFFF" BorderThickness="1"
                             Cursor="Hand" Click="GalleryFullPrev_Click"/>
-                    <Button x:Name="GalleryFullNext" Content="›" Width="56" Height="76"
+                    <Button x:Name="GalleryFullNext" Content="›" Width="56" Height="76" Style="{StaticResource TitleButton}"
                             AutomationProperties.Name="全屏下一张"
                             HorizontalAlignment="Right" VerticalAlignment="Center" Margin="0,0,28,0"
                             FontFamily="Segoe UI" FontSize="34" Foreground="#EEF1FF"
@@ -299,7 +299,7 @@
                     <TextBlock x:Name="GalleryFullCaption" FontFamily="Microsoft YaHei UI" FontSize="18"
                                Foreground="#C7D2E6" HorizontalAlignment="Center" VerticalAlignment="Bottom"
                                Margin="0,0,0,36"/>
-                    <Button Content="关闭" Width="96" Height="42" HorizontalAlignment="Right"
+                    <Button Content="关闭" Width="96" Height="42" Style="{StaticResource TitleButton}" HorizontalAlignment="Right"
                             VerticalAlignment="Top" Margin="0,26,34,0"
                             FontFamily="Microsoft YaHei UI" FontSize="16" Foreground="#EEF1FF"
                             Background="#B00A1018" BorderBrush="#44FFFFFF" BorderThickness="1"
