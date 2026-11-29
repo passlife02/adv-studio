@@ -298,6 +298,16 @@
 
                 <Grid x:Name="TitleScreen">
                     <Image x:Name="TitleBackdrop" Stretch="UniformToFill"/>
+                    <Image x:Name="TitleCharacter" Stretch="Uniform" IsHitTestVisible="False"
+                           RenderTransformOrigin="0.5,1">
+                        <Image.RenderTransform>
+                            <TransformGroup>
+                                <ScaleTransform x:Name="TitleCharacterScale" ScaleX="1" ScaleY="1"/>
+                                <SkewTransform x:Name="TitleCharacterSkew" AngleX="0" AngleY="0"/>
+                                <TranslateTransform x:Name="TitleCharacterMove" X="0" Y="0"/>
+                            </TransformGroup>
+                        </Image.RenderTransform>
+                    </Image>
                     <Canvas x:Name="TitleSnow" IsHitTestVisible="False" ClipToBounds="True"/>
                     <Border>
                         <Border.Background>
@@ -307,20 +317,6 @@
                                 <GradientStop Color="#0005070B" Offset="1"/>
                             </LinearGradientBrush>
                         </Border.Background>
-                    </Border>
-                    <Border HorizontalAlignment="Right" VerticalAlignment="Center" Width="310"
-                            Margin="0,0,58,0" Padding="16" CornerRadius="14"
-                            Background="#B30A1018" BorderBrush="#66FFCF87" BorderThickness="1">
-                        <StackPanel>
-                            <Image x:Name="TitleProfile" Height="245" Stretch="Uniform"/>
-                            <TextBlock Text="萧衍" FontFamily="Microsoft YaHei UI" FontSize="26"
-                                       FontWeight="SemiBold" Foreground="#FFD79A" Margin="2,10,0,0"/>
-                            <TextBlock Text="剑峰少主 · 五年乞丐" FontFamily="Microsoft YaHei UI"
-                                       FontSize="14" Foreground="#B8C6DD" Margin="2,3,0,0"/>
-                            <TextBlock Text="他背着二十年前的旧雪回到淮安。没人知道，他等这一天已经很久。"
-                                       FontFamily="Microsoft YaHei UI" FontSize="14" TextWrapping="Wrap"
-                                       Foreground="#D8E2F2" LineHeight="24" Margin="2,10,0,0"/>
-                        </StackPanel>
                     </Border>
                     <StackPanel HorizontalAlignment="Left" VerticalAlignment="Center"
                                 Margin="190,0,0,0" Width="480">

@@ -133,6 +133,23 @@ public partial class PlayerControl : UserControl
     private bool _galleryViewOpen;
     private bool _galleryFullOpen;
     private readonly List<string> _historyVoices = new();
+    private readonly HashSet<string> _seenCharacters = new(StringComparer.OrdinalIgnoreCase);
+    private string? _lastSeenCharacter;
+    private static readonly Dictionary<string, (string Role, string Intro, string Bust)> CharacterProfiles = new()
+    {
+        ["萧衍"] = ("剑峰少主 · 五年乞丐", "他背着二十年前的旧雪回到淮安。没人知道，他等这一天已经很久。", "xiaoyan_true"),
+        ["林洛诗"] = ("青锋剑客 · 沈无忧", "她替一个死人活了五年，也替自己找一条能走下去的路。", "linshishi"),
+        ["南宫子玉"] = ("大周女帝", "她坐在龙椅上，把整座江山当成一盘棋。", "nangongziyu"),
+        ["南宫轩"] = ("北境郡王 · 黑陵卫统领", "他替女帝执刀，也替自己留了一条退路。", "nangongxuan"),
+        ["沈重"] = ("相府长子 · 黑陵卫", "他在父亲与旧友之间，始终没有选边。", "shenzhong"),
+        ["沈相"] = ("大周丞相", "百官之首，知道太多旧事，也活得太久。", "shenxiang"),
+        ["南宫剑"] = ("剑峰旧部", "二十年前守山的人，二十年后仍在等一个答案。", "nangongjian"),
+        ["萧云山"] = ("剑峰前掌门", "剑峰旧雪里，最后一点没有熄灭的火。", "xiaoyunshan"),
+        ["李德全"] = ("内廷女官", "她低着头说话，却把每个人的脚步都记在心里。", "lidequan"),
+        ["柳三娘"] = ("福来客栈掌柜", "见人说人话，见鬼也敢递一盏灯。", "liusanniang"),
+        ["苏晚"] = ("淮安捕头", "她带着一张画像查案，也带着自己的旧账。", "suwan"),
+    };
+
     private bool _readDirty;
     private int _readAdded;
     private bool _skip;
@@ -236,17 +253,49 @@ public partial class PlayerControl : UserControl
         if (autoStart) StartGame();
     }
 
+    private void MarkCharacterSeen(string? name)
+    {
+        if (string.IsNullOrWhiteSpace(name) || !CharacterProfiles.ContainsKey(name)) return;
+        _seenCharacters.Add(name);
+        _lastSeenCharacter = name;
+    }
+
     private void LoadTitleArt()
     {
         try
         {
             if (File.Exists(Path.Combine(_assetsRoot, "ui", "title_bg.png")))
                 TitleBackdrop.Source = LoadImage("ui/title_bg.png");
-            if (File.Exists(Path.Combine(_assetsRoot, "ui", "profile.png")))
-                TitleProfile.Source = LoadImage("ui/profile.png");
+            if (File.Exists(Path.Combine(_assetsRoot, "ui", "title_char.png")))
+                TitleCharacter.Source = LoadImage("ui/title_char.png");
         }
         catch { }
+        StartTitleCharacterMotion();
         StartTitleSnow();
+    }
+
+    private void StartTitleCharacterMotion()
+    {
+        if (TitleCharacter == null) return;
+        var duration = TimeSpan.FromSeconds(6.4);
+        var ease = new SineEase { EasingMode = EasingMode.EaseInOut };
+        TitleCharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty,
+            new DoubleAnimation(1, 1.004, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+        TitleCharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty,
+            new DoubleAnimation(1, 1.006, duration) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+        TitleCharacterSkew.BeginAnimation(SkewTransform.AngleXProperty,
+            new DoubleAnimation(-0.22, 0.22, TimeSpan.FromSeconds(5.2)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+        TitleCharacterMove.BeginAnimation(TranslateTransform.XProperty,
+            new DoubleAnimation(-3, 3, TimeSpan.FromSeconds(5.8)) { AutoReverse = true, RepeatBehavior = RepeatBehavior.Forever, EasingFunction = ease });
+    }
+
+    private void StopTitleCharacterMotion()
+    {
+        if (TitleCharacterScale == null) return;
+        TitleCharacterScale.BeginAnimation(ScaleTransform.ScaleXProperty, null);
+        TitleCharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
+        TitleCharacterSkew.BeginAnimation(SkewTransform.AngleXProperty, null);
+        TitleCharacterMove.BeginAnimation(TranslateTransform.XProperty, null);
     }
 
     private void StartTitleSnow()
@@ -307,7 +356,9 @@ public partial class PlayerControl : UserControl
     public void StartGame()
     {
         if (_data == null) return;
-        StopTitleSnow();        ResetScene();
+        StopTitleSnow();
+        StopTitleCharacterMotion();
+        ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
         Hud.Visibility = Visibility.Visible;
@@ -376,6 +427,7 @@ public partial class PlayerControl : UserControl
     {
         if (_data == null) return;
         StopTitleSnow();
+        StopTitleCharacterMotion();
         ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
@@ -421,6 +473,8 @@ public partial class PlayerControl : UserControl
         _history.Clear();
         _historyVoices.Clear();
         _lastHistoryStamp = null;
+        _seenCharacters.Clear();
+        _lastSeenCharacter = null;
         _skip = false;
         _skipHeld = false;
         _currentAct = -1;
@@ -1109,6 +1163,7 @@ public partial class PlayerControl : UserControl
         image.Width = width;
         image.Height = height;
         var id = node.Id ?? "";
+        MarkCharacterSeen(id);
         _spritePositions[id] = string.IsNullOrWhiteSpace(node.Pos) ? "center" : node.Pos;
         _spriteSizes[id] = (width, height);
         var (x, y) = Position(node.Pos, width, height);
@@ -1185,6 +1240,7 @@ public partial class PlayerControl : UserControl
         var frames = files.Select(LoadImage).Where(b => b != null).Cast<BitmapImage>().ToList();
         if (frames.Count == 0) return;
         var id = node.Id ?? "";
+        MarkCharacterSeen(id);
         if (_animations.TryGetValue(id, out var old)) old.Timer.Stop();
         var bitmap = frames[0];
         var image = _sprites.TryGetValue(id, out var existing) ? existing : new Image();
@@ -1645,6 +1701,7 @@ public partial class PlayerControl : UserControl
         public BgmState? Bgm { get; set; }
         public List<string> History { get; set; } = new();
         public List<string> HistoryVoices { get; set; } = new();
+        public List<string> SeenCharacters { get; set; } = new();
     }
 
     private sealed class SpriteState
@@ -1953,6 +2010,7 @@ public partial class PlayerControl : UserControl
             Bgm = _bgmSrc == null ? null : new BgmState { Src = _bgmSrc, Vol = _bgmVol, Loop = _bgmLoop },
             History = new List<string>(_history),
             HistoryVoices = new List<string>(_historyVoices),
+            SeenCharacters = _seenCharacters.ToList(),
         };
     }
 
@@ -2231,6 +2289,10 @@ public partial class PlayerControl : UserControl
         while (_historyVoices.Count < _history.Count) _historyVoices.Add("");
         _lastHistoryStamp = _history.LastOrDefault(line => line.StartsWith("◆ ", StringComparison.Ordinal))?[2..];
         _panelAutoSuspended = false;
+        _seenCharacters.Clear();
+        foreach (var name in state.SeenCharacters)
+            if (CharacterProfiles.ContainsKey(name)) _seenCharacters.Add(name);
+        _lastSeenCharacter = _seenCharacters.FirstOrDefault();
         foreach (var bg in _bgLayers)
         {
             bg.BeginAnimation(OpacityProperty, null);
@@ -2272,6 +2334,7 @@ public partial class PlayerControl : UserControl
             Canvas.SetTop(img, sprite.Y);
             SpriteLayer.Children.Add(img);
             _sprites[sprite.Id] = img;
+            MarkCharacterSeen(sprite.Id);
             _spritePositions[sprite.Id] = $"({sprite.X},{sprite.Y})";
             _spriteSizes[sprite.Id] = (sprite.Width, sprite.Height);
             UnlockImage(sprite.Src);
@@ -2477,48 +2540,112 @@ public partial class PlayerControl : UserControl
             Window.GetWindow(this)?.Close();
         });
 
+        var seen = CharacterProfiles.Keys
+            .Where(name => _seenCharacters.Contains(name))
+            .ToList();
         var profileStack = new StackPanel();
-        profileStack.Children.Add(new TextBlock
+        if (seen.Count == 0)
         {
-            Text = "人物档案",
-            FontFamily = new FontFamily("Microsoft YaHei UI"),
-            FontSize = 13,
-            Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
-            Margin = new Thickness(2, 0, 0, 8),
-        });
-        profileStack.Children.Add(new Image
+            profileStack.Children.Add(new TextBlock
+            {
+                Text = "人物档案",
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 13,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+                Margin = new Thickness(2, 0, 0, 10),
+            });
+            profileStack.Children.Add(new TextBlock
+            {
+                Text = "尚未有角色出场",
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 18,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+                Margin = new Thickness(2, 12, 0, 0),
+            });
+            profileStack.Children.Add(new TextBlock
+            {
+                Text = "继续剧情后，出场过的角色会出现在这里。",
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 13,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 22,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+                Margin = new Thickness(2, 10, 0, 0),
+            });
+        }
+        else
         {
-            Source = LoadImage("ui/profile.png"),
-            Height = 290,
-            Stretch = Stretch.Uniform,
-        });
-        profileStack.Children.Add(new TextBlock
-        {
-            Text = "萧衍",
-            FontFamily = new FontFamily("Microsoft YaHei UI"),
-            FontSize = 26,
-            FontWeight = FontWeights.SemiBold,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x9A)),
-            Margin = new Thickness(2, 12, 0, 0),
-        });
-        profileStack.Children.Add(new TextBlock
-        {
-            Text = "剑峰少主 · 五年乞丐",
-            FontFamily = new FontFamily("Microsoft YaHei UI"),
-            FontSize = 14,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC6, 0xDD)),
-            Margin = new Thickness(2, 3, 0, 0),
-        });
-        profileStack.Children.Add(new TextBlock
-        {
-            Text = "他背着二十年前的旧雪回到淮安。没人知道，他等这一天已经很久。",
-            FontFamily = new FontFamily("Microsoft YaHei UI"),
-            FontSize = 14,
-            TextWrapping = TextWrapping.Wrap,
-            LineHeight = 24,
-            Foreground = new SolidColorBrush(Color.FromRgb(0xD8, 0xE2, 0xF2)),
-            Margin = new Thickness(2, 12, 0, 0),
-        });
+            var index = Math.Max(0, seen.IndexOf(_lastSeenCharacter ?? seen[0]));
+            var portrait = new Image { Height = 285, Stretch = Stretch.Uniform };
+            var nameText = new TextBlock
+            {
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 26,
+                FontWeight = FontWeights.SemiBold,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x9A)),
+                Margin = new Thickness(2, 12, 0, 0),
+            };
+            var roleText = new TextBlock
+            {
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 14,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC6, 0xDD)),
+                Margin = new Thickness(2, 3, 0, 0),
+            };
+            var introText = new TextBlock
+            {
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 14,
+                TextWrapping = TextWrapping.Wrap,
+                LineHeight = 24,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xD8, 0xE2, 0xF2)),
+                Margin = new Thickness(2, 12, 0, 0),
+            };
+            void UpdateProfile()
+            {
+                var name = seen[Math.Clamp(index, 0, seen.Count - 1)];
+                var profile = CharacterProfiles[name];
+                portrait.Source = LoadImage($"ui/bust_{profile.Bust}.png");
+                nameText.Text = name;
+                roleText.Text = profile.Role;
+                introText.Text = profile.Intro;
+            }
+            UpdateProfile();
+
+            var prev = new Button { Content = "‹", Width = 34, Height = 30, FontSize = 18, Margin = new Thickness(0, 0, 4, 0) };
+            var next = new Button { Content = "›", Width = 34, Height = 30, FontSize = 18 };
+            prev.Click += (_, _) =>
+            {
+                index = (index - 1 + seen.Count) % seen.Count;
+                UpdateProfile();
+            };
+            next.Click += (_, _) =>
+            {
+                index = (index + 1) % seen.Count;
+                UpdateProfile();
+            };
+            var header = new Grid { Margin = new Thickness(0, 0, 0, 8) };
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+            header.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+            header.Children.Add(new TextBlock
+            {
+                Text = "人物档案",
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 13,
+                Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+                VerticalAlignment = VerticalAlignment.Center,
+            });
+            var arrows = new StackPanel { Orientation = Orientation.Horizontal };
+            arrows.Children.Add(prev);
+            arrows.Children.Add(next);
+            Grid.SetColumn(arrows, 1);
+            header.Children.Add(arrows);
+            profileStack.Children.Add(header);
+            profileStack.Children.Add(portrait);
+            profileStack.Children.Add(nameText);
+            profileStack.Children.Add(roleText);
+            profileStack.Children.Add(introText);
+        }
         var profileCard = new Border
         {
             Background = new SolidColorBrush(Color.FromArgb(0x99, 0x0A, 0x10, 0x18)),
@@ -4157,6 +4284,7 @@ public partial class PlayerControl : UserControl
         EndScreen.Visibility = Visibility.Collapsed;
         TitleScreen.Visibility = Visibility.Visible;
         Mouse.OverrideCursor = null;
+        StartTitleCharacterMotion();
         StartTitleSnow();
         UpdateTitleButtons();
     }
