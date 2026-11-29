@@ -99,6 +99,50 @@
             </Setter>
         </Style>
 
+        <!-- 所有未指定专用 Style 的按钮都走这套模板，保证文字始终可见。 -->
+        <Style TargetType="Button">
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F7F9FF"/>
+            <Setter Property="Background" Value="#1A2433"/>
+            <Setter Property="BorderBrush" Value="#44FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="10,6"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="6" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontFamily="{TemplateBinding FontFamily}"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"
+                                              TextElement.FontWeight="{TemplateBinding FontWeight}"
+                                              TextOptions.TextRenderingMode="Grayscale"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFCF87"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#2A3548"/>
+                                <Setter TargetName="Bd" Property="Effect">
+                                    <Setter.Value>
+                                        <DropShadowEffect Color="#FFFFC56B" BlurRadius="24" ShadowDepth="0" Opacity="0.85"/>
+                                    </Setter.Value>
+                                </Setter>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0E1520"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </UserControl.Resources>
     <Grid Background="#05070B">
         <Viewbox Stretch="Uniform">
@@ -227,7 +271,7 @@
                         </WrapPanel>
                         <TextBlock Text="点击 / 空格推进剧情" FontFamily="Microsoft YaHei UI" FontSize="18"
                                    Foreground="#8E9BC4" HorizontalAlignment="Center" Margin="0,34,0,0"/>
-                        <TextBlock Text="UI BUILD 2026.11.29 / v0.1.2" FontFamily="Segoe UI" FontSize="14"
+                        <TextBlock Text="UI BUILD 2026.11.29 / v0.1.6" FontFamily="Segoe UI" FontSize="14"
                                    Foreground="#5F6D86" HorizontalAlignment="Center" Margin="0,12,0,0"/>
                     </StackPanel>
                 </Grid>
