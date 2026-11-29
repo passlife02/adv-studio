@@ -638,6 +638,7 @@ $env:DOTNET_CLI_HOME="$pwd\.dotnet"
 $env:NUGET_PACKAGES="$pwd\.nuget"
 
 dotnet build native\AdvCore\AdvCore.csproj -c Release
+dotnet build native\AdvRuntime\AdvRuntime.csproj -c Release
 dotnet publish native\AdvStudio\AdvStudio.csproj -c Release --no-self-contained -o native\dist\AdvStudio
 dotnet publish native\AdvPlayer\AdvPlayer.csproj -c Release --no-self-contained -o native\dist\AdvPlayer
 ```

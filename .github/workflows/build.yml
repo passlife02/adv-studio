@@ -15,6 +15,12 @@ jobs:
         with:
           dotnet-version: "8.0.x"
 
+      - name: Build core
+        run: dotnet build native/AdvCore/AdvCore.csproj -c Release
+
+      - name: Build runtime
+        run: dotnet build native/AdvRuntime/AdvRuntime.csproj -c Release
+
       - name: Build native ADV Studio
         run: dotnet build native/AdvStudio/AdvStudio.csproj -c Release
 

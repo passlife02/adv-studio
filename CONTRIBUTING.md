@@ -21,8 +21,12 @@ Build from the repository root:
 ```powershell
 $env:DOTNET_CLI_HOME="$pwd\.dotnet"
 $env:NUGET_PACKAGES="$pwd\.nuget"
+dotnet build native\AdvCore\AdvCore.csproj -c Release
+dotnet build native\AdvRuntime\AdvRuntime.csproj -c Release
 dotnet build native\AdvStudio\AdvStudio.csproj -c Release
 ```
+
+`AdvStudio` / `AdvPlayer` 通过 `HintPath` 引用 Release 目录里的 `AdvCore.dll` / `AdvRuntime.dll`，所以先构建前两个库。
 
 Run the Studio:
 
