@@ -1,4 +1,4 @@
-﻿using System.IO;
+using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -44,6 +44,8 @@ public partial class PlayerControl : UserControl
     private readonly Dictionary<string, (double Width, double Height)> _spriteSizes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Ellipse> _spriteShadows = new(StringComparer.OrdinalIgnoreCase);
     private string? _speaker;
+    private string? _lastHistoryStamp;
+    private bool _panelAutoSuspended;
     private readonly Image[] _bgLayers = new Image[2];
     private int _bgFront;
     private string? _currentBg;
@@ -182,6 +184,13 @@ public partial class PlayerControl : UserControl
             {
                 try { UiClick?.Play(); } catch { }
             }), true);
+        PanelScroll.PreviewMouseWheel += (_, e) =>
+        {
+            if (PanelScroll.ScrollableHeight <= 0) return;
+            var target = Math.Clamp(PanelScroll.VerticalOffset - e.Delta * 0.75, 0, PanelScroll.ScrollableHeight);
+            PanelScroll.ScrollToVerticalOffset(target);
+            e.Handled = true;
+        };
         MouseWheel += OnMouseWheel;
         MouseMove += OnMouseMove;
         Loaded += (_, _) => Focus();
@@ -262,6 +271,21 @@ public partial class PlayerControl : UserControl
         }
     }
 
+    private string HistoryStamp()
+    {
+        if (_data == null) return "";
+        var scene = _data.Labels
+            .Where(pair => pair.Value <= _ip && !pair.Key.StartsWith("choice_", StringComparison.OrdinalIgnoreCase))
+            .OrderByDescending(pair => pair.Value)
+            .Select(pair => pair.Key)
+            .FirstOrDefault() ?? "";
+        var act = _currentAct >= 0 && _currentAct < _data.Meta.Acts.Count
+            ? _data.Meta.Acts[_currentAct].Name
+            : "";
+        if (act.Length > 0 && scene.Length > 0) return $"{act} · #{scene}";
+        return act.Length > 0 ? act : scene;
+    }
+
     /// <summary>调试用：直接设置一个变量，方便预览时测试条件分支。</summary>
     public void SetDebugVariable(string name, string raw)
     {
@@ -320,8 +344,10 @@ public partial class PlayerControl : UserControl
         Hud.Opacity = 1;
         _auto = false;
         _autoHeld = false;
+        _panelAutoSuspended = false;
         _history.Clear();
         _historyVoices.Clear();
+        _lastHistoryStamp = null;
         _skip = false;
         _skipHeld = false;
         _currentAct = -1;
@@ -540,6 +566,13 @@ public partial class PlayerControl : UserControl
 
         var segments = TextTags.Parse(text);
         var plain = string.Concat(segments.Select(s => s.Text));
+        var stamp = HistoryStamp();
+        if (stamp.Length > 0 && !string.Equals(_lastHistoryStamp, stamp, StringComparison.Ordinal))
+        {
+            _lastHistoryStamp = stamp;
+            _history.Add("◆ " + stamp);
+            _historyVoices.Add("");
+        }
         _history.Add(string.IsNullOrWhiteSpace(who) ? plain : $"{who}：{plain}");
         _historyVoices.Add(_voiceSrc ?? "");
         while (_history.Count > 300)
@@ -875,7 +908,16 @@ public partial class PlayerControl : UserControl
 
             var button = new Button
             {
-                Content = label,
+                Content = new TextBlock
+                {
+                    Text = label,
+                    Foreground = new SolidColorBrush(Color.FromRgb(0xEE, 0xF1, 0xFF)),
+                    FontFamily = new FontFamily("Microsoft YaHei UI"),
+                    FontSize = 26,
+                    FontWeight = FontWeights.SemiBold,
+                    TextAlignment = TextAlignment.Center,
+                    TextWrapping = TextWrapping.Wrap,
+                },
                 Height = 78,
                 Margin = new Thickness(0, 10, 0, 10),
                 FontFamily = new FontFamily("Microsoft YaHei UI"),
@@ -1599,10 +1641,42 @@ public partial class PlayerControl : UserControl
     private void Backlog_Click(object sender, RoutedEventArgs e)
     {
         var panel = new StackPanel();
+        if (_history.Count > 0)
+        {
+            panel.Children.Add(new TextBlock
+            {
+                Text = "按幕 / 场景事件分组 · 滚轮或拖动滚动条查看",
+                Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 15,
+                Margin = new Thickness(0, 0, 0, 12),
+            });
+        }
         var start = Math.Max(0, _history.Count - 120);
         for (var i = start; i < _history.Count; i++)
         {
             var line = _history[i];
+            if (line.StartsWith("◆ ", StringComparison.Ordinal))
+            {
+                panel.Children.Add(new Border
+                {
+                    Background = new SolidColorBrush(Color.FromArgb(0x22, 0xFF, 0xCF, 0x87)),
+                    BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xCF, 0x87)),
+                    BorderThickness = new Thickness(0, 0, 0, 1),
+                    CornerRadius = new CornerRadius(4),
+                    Padding = new Thickness(10, 6, 10, 6),
+                    Margin = new Thickness(0, 6, 0, 10),
+                    Child = new TextBlock
+                    {
+                        Text = line[2..],
+                        Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x9A)),
+                        FontFamily = new FontFamily("Microsoft YaHei UI"),
+                        FontSize = 17,
+                        FontWeight = FontWeights.SemiBold,
+                    },
+                });
+                continue;
+            }
             var voice = i < _historyVoices.Count ? _historyVoices[i] : "";
             var row = new Grid { Margin = new Thickness(0, 0, 0, 14) };
             row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
@@ -2082,6 +2156,8 @@ public partial class PlayerControl : UserControl
         _historyVoices.Clear();
         _historyVoices.AddRange(state.HistoryVoices ?? new List<string>());
         while (_historyVoices.Count < _history.Count) _historyVoices.Add("");
+        _lastHistoryStamp = _history.LastOrDefault(line => line.StartsWith("◆ ", StringComparison.Ordinal))?[2..];
+        _panelAutoSuspended = false;
         foreach (var bg in _bgLayers)
         {
             bg.BeginAnimation(OpacityProperty, null);
@@ -2170,6 +2246,13 @@ public partial class PlayerControl : UserControl
 
     private void ShowPanel(string title, UIElement body)
     {
+        if (!_panelAutoSuspended && _auto)
+        {
+            _panelAutoSuspended = true;
+            _auto = false;
+            _autoTimer?.Stop();
+            UpdateAutoButton();
+        }
         _galleryViewOpen = false;
         _galleryFullOpen = false;
         GalleryFull.Visibility = Visibility.Collapsed;
@@ -2211,6 +2294,13 @@ public partial class PlayerControl : UserControl
         _galleryViewOpen = false;
         _galleryFullOpen = false;
         GalleryFull.Visibility = Visibility.Collapsed;
+        if (_panelAutoSuspended)
+        {
+            _panelAutoSuspended = false;
+            _auto = true;
+            UpdateAutoButton();
+            if (_running) ScheduleAuto();
+        }
         if (_running) ShowHud();
     }
 
