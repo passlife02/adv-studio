@@ -8,4 +8,7 @@
   <ItemGroup>
     <ProjectReference Include="..\AdvCore\AdvCore.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <Resource Include="ui-click.wav" />
+  </ItemGroup>
 </Project>

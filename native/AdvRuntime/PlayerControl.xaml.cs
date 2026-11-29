@@ -1,4 +1,5 @@
 using System.IO;
+using System.Media;
 using System.Runtime.InteropServices;
 using System.Text.Json;
 using System.Windows;
@@ -19,6 +20,21 @@ namespace AdvRuntime;
 
 public partial class PlayerControl : UserControl
 {
+    private static readonly SoundPlayer? UiClick = LoadUiClick();
+
+    private static SoundPlayer? LoadUiClick()
+    {
+        try
+        {
+            var stream = Application.GetResourceStream(
+                new Uri("pack://application:,,,/AdvRuntime;component/ui-click.wav"))?.Stream;
+            return stream == null ? null : new SoundPlayer(stream);
+        }
+        catch
+        {
+            return null;
+        }
+    }
     private GameData? _data;
     private string _assetsRoot = "";
     private int _ip;
@@ -161,6 +177,11 @@ public partial class PlayerControl : UserControl
         Focusable = true;
         KeyDown += OnKeyDown;
         KeyUp += OnKeyUp;
+        AddHandler(System.Windows.Controls.Primitives.ButtonBase.ClickEvent,
+            new RoutedEventHandler((_, _) =>
+            {
+                try { UiClick?.Play(); } catch { }
+            }), true);
         MouseWheel += OnMouseWheel;
         MouseMove += OnMouseMove;
         Loaded += (_, _) => Focus();
@@ -2238,6 +2259,14 @@ public partial class PlayerControl : UserControl
                 BorderThickness = new Thickness(1),
             };
             button.Click += (_, _) => action();
+            button.MouseEnter += (_, _) => button.Effect = new DropShadowEffect
+            {
+                Color = Color.FromRgb(0xFF, 0xC5, 0x6B),
+                BlurRadius = 22,
+                ShadowDepth = 0,
+                Opacity = 0.85,
+            };
+            button.MouseLeave += (_, _) => button.Effect = null;
             panel.Children.Add(button);
         }
 
