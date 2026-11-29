@@ -1,6 +1,7 @@
 ﻿<UserControl x:Class="AdvRuntime.PlayerControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:local="clr-namespace:AdvRuntime"
              Background="#05070B">
     <UserControl.Resources>
         <DataTemplate x:Key="ButtonTextTemplate">
@@ -12,6 +13,8 @@
                        HorizontalAlignment="Center" VerticalAlignment="Center"
                        TextOptions.TextRenderingMode="Grayscale"/>
         </DataTemplate>
+        <local:ButtonContentTemplateSelector x:Key="ButtonContentSelector"
+                                             TextTemplate="{StaticResource ButtonTextTemplate}"/>
         <Style x:Key="HudButton" TargetType="Button">
             <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
             <Setter Property="FontSize" Value="22"/>
@@ -110,6 +113,7 @@
             <Setter Property="BorderThickness" Value="1"/>
             <Setter Property="Padding" Value="10,6"/>
             <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="ContentTemplateSelector" Value="{StaticResource ButtonContentSelector}"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="Button">
@@ -313,7 +317,7 @@
                                 </LinearGradientBrush>
                             </Border.Background>
                         </Border>
-                        <Button x:Name="StartButton" Content="开始游戏" Width="420" Height="72" Style="{StaticResource TitleButton}"
+                        <Button x:Name="StartButton" Content="开始游戏" Width="420" Height="72"
                                 FontFamily="Microsoft YaHei UI" FontSize="30" Foreground="#120C04"
                                 Background="#FFCF87" BorderThickness="0" Cursor="Hand"
                                 Click="StartButton_Click">
@@ -356,7 +360,7 @@
                         </WrapPanel>
                         <TextBlock Text="点击 / 空格推进剧情" FontFamily="Microsoft YaHei UI" FontSize="18"
                                    Foreground="#8E9BC4" HorizontalAlignment="Center" Margin="0,34,0,0"/>
-                        <TextBlock Text="UI BUILD 2026.11.29 / v0.1.8" FontFamily="Segoe UI" FontSize="14"
+                        <TextBlock Text="UI BUILD 2026.11.29 / v0.1.9" FontFamily="Segoe UI" FontSize="14"
                                    Foreground="#5F6D86" HorizontalAlignment="Center" Margin="0,12,0,0"/>
                     </StackPanel>
                 </Grid>

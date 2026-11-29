@@ -3601,20 +3601,32 @@ public partial class PlayerControl : UserControl
             Margin = new Thickness(0, 0, 0, 8),
         });
         var themeRow = new WrapPanel { Margin = new Thickness(0, 0, 0, 18) };
-        var themeButtons = new List<(string Key, Button Button)>();
+        var themeButtons = new List<(string Key, Button Button, TextBlock Text)>();
         var gold = new SolidColorBrush(Color.FromRgb(0xFF, 0xCF, 0x87));
         var dim = new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
         var text = new SolidColorBrush(Color.FromRgb(0xEE, 0xF1, 0xFF));
         foreach (var (key, label) in new[] { ("bottom", "底部横幅"), ("center", "居中"), ("glass", "半透明") })
         {
+            var themeText = new TextBlock
+            {
+                Text = label,
+                Foreground = text,
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 17,
+                FontWeight = FontWeights.SemiBold,
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center,
+            };
+            TextOptions.SetTextRenderingMode(themeText, TextRenderingMode.Grayscale);
             var button = new Button
             {
-                Content = label,
+                Content = themeText,
                 Width = 150,
                 Height = 46,
                 Margin = new Thickness(0, 0, 10, 0),
                 FontFamily = new FontFamily("Microsoft YaHei UI"),
                 FontSize = 17,
+                Foreground = text,
                 Cursor = Cursors.Hand,
                 BorderThickness = new Thickness(1),
             };
@@ -3626,16 +3638,17 @@ public partial class PlayerControl : UserControl
                 UpdateThemeButtons();
                 ShowToast($"对话框：{label}");
             };
-            themeButtons.Add((key, button));
+            themeButtons.Add((key, button, themeText));
             themeRow.Children.Add(button);
         }
 
         void UpdateThemeButtons()
         {
-            foreach (var (key, button) in themeButtons)
+            foreach (var (key, button, themeText) in themeButtons)
             {
                 var selected = key == _settings.TextTheme;
                 button.Foreground = selected ? gold : text;
+                themeText.Foreground = selected ? gold : text;
                 button.BorderBrush = selected ? gold : dim;
                 button.Background = selected
                     ? new SolidColorBrush(Color.FromArgb(0x26, 0xFF, 0xCF, 0x87))
