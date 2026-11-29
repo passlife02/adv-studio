@@ -2379,7 +2379,12 @@ public partial class PlayerControl : UserControl
 
     private void ShowPauseMenu()
     {
+        var layout = new Grid { Width = 920 };
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(560) });
+        layout.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(340) });
         var panel = new StackPanel();
+        Grid.SetColumn(panel, 0);
+        layout.Children.Add(panel);
         panel.Children.Add(new TextBlock
         {
             Text = "按 Esc 返回游戏 · 面板空白处也可以关闭 · Shift 长按跳过 · Ctrl 长按自动",
@@ -2471,7 +2476,63 @@ public partial class PlayerControl : UserControl
                     MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
             Window.GetWindow(this)?.Close();
         });
-        ShowPanel("系统菜单", panel);
+
+        var profileStack = new StackPanel();
+        profileStack.Children.Add(new TextBlock
+        {
+            Text = "人物档案",
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 13,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+            Margin = new Thickness(2, 0, 0, 8),
+        });
+        profileStack.Children.Add(new Image
+        {
+            Source = LoadImage("ui/profile.png"),
+            Height = 290,
+            Stretch = Stretch.Uniform,
+        });
+        profileStack.Children.Add(new TextBlock
+        {
+            Text = "萧衍",
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 26,
+            FontWeight = FontWeights.SemiBold,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xFF, 0xD7, 0x9A)),
+            Margin = new Thickness(2, 12, 0, 0),
+        });
+        profileStack.Children.Add(new TextBlock
+        {
+            Text = "剑峰少主 · 五年乞丐",
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 14,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xB8, 0xC6, 0xDD)),
+            Margin = new Thickness(2, 3, 0, 0),
+        });
+        profileStack.Children.Add(new TextBlock
+        {
+            Text = "他背着二十年前的旧雪回到淮安。没人知道，他等这一天已经很久。",
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 14,
+            TextWrapping = TextWrapping.Wrap,
+            LineHeight = 24,
+            Foreground = new SolidColorBrush(Color.FromRgb(0xD8, 0xE2, 0xF2)),
+            Margin = new Thickness(2, 12, 0, 0),
+        });
+        var profileCard = new Border
+        {
+            Background = new SolidColorBrush(Color.FromArgb(0x99, 0x0A, 0x10, 0x18)),
+            BorderBrush = new SolidColorBrush(Color.FromArgb(0x66, 0xFF, 0xCF, 0x87)),
+            BorderThickness = new Thickness(1),
+            CornerRadius = new CornerRadius(14),
+            Padding = new Thickness(14),
+            Margin = new Thickness(24, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Top,
+            Child = profileStack,
+        };
+        Grid.SetColumn(profileCard, 1);
+        layout.Children.Add(profileCard);
+        ShowPanel("系统菜单", layout);
     }
 
     private void PanelOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
