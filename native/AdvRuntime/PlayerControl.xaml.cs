@@ -155,6 +155,9 @@ public partial class PlayerControl : UserControl
     private static extern bool MessageBeep(uint uType);
     private const uint MB_ICONASTERISK = 0x00000040;
     private DispatcherTimer? _hudTimer;
+    private DispatcherTimer? _titleSnowTimer;
+    private readonly List<(Ellipse Shape, double Speed, double Drift, double Phase)> _titleSnowFlakes = new();
+    private readonly Random _titleRandom = new();
     private bool _hudHidden;
 
     public string SaveDir { get; set; } = Path.Combine(AppContext.BaseDirectory, "saves");
@@ -239,13 +242,72 @@ public partial class PlayerControl : UserControl
         {
             if (File.Exists(Path.Combine(_assetsRoot, "ui", "title_bg.png")))
                 TitleBackdrop.Source = LoadImage("ui/title_bg.png");
+            if (File.Exists(Path.Combine(_assetsRoot, "ui", "profile.png")))
+                TitleProfile.Source = LoadImage("ui/profile.png");
         }
         catch { }
+        StartTitleSnow();
+    }
+
+    private void StartTitleSnow()
+    {
+        if (TitleSnow == null) return;
+        _titleSnowTimer?.Stop();
+        TitleSnow.Children.Clear();
+        _titleSnowFlakes.Clear();
+        for (var i = 0; i < 68; i++)
+        {
+            var size = 1.2 + _titleRandom.NextDouble() * 2.8;
+            var shape = new Ellipse
+            {
+                Width = size,
+                Height = size,
+                Fill = Brushes.White,
+                Opacity = 0.18 + _titleRandom.NextDouble() * 0.55,
+                IsHitTestVisible = false,
+            };
+            Canvas.SetLeft(shape, _titleRandom.NextDouble() * 1920);
+            Canvas.SetTop(shape, _titleRandom.NextDouble() * 1080);
+            TitleSnow.Children.Add(shape);
+            _titleSnowFlakes.Add((shape, 0.5 + _titleRandom.NextDouble() * 1.8,
+                0.15 + _titleRandom.NextDouble() * 0.4, _titleRandom.NextDouble() * 6.28));
+        }
+        _titleSnowTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(33) };
+        _titleSnowTimer.Tick += (_, _) =>
+        {
+            foreach (var flake in _titleSnowFlakes)
+            {
+                var top = Canvas.GetTop(flake.Shape) + flake.Speed;
+                var left = Canvas.GetLeft(flake.Shape) + Math.Sin(flake.Phase) * flake.Drift;
+                if (top > 1082)
+                {
+                    top = -4;
+                    left = _titleRandom.NextDouble() * 1920;
+                }
+                if (left < -4) left = 1924;
+                if (left > 1924) left = -4;
+                Canvas.SetTop(flake.Shape, top);
+                Canvas.SetLeft(flake.Shape, left);
+            }
+            for (var index = 0; index < _titleSnowFlakes.Count; index++)
+            {
+                var flake = _titleSnowFlakes[index];
+                _titleSnowFlakes[index] = (flake.Shape, flake.Speed, flake.Drift, flake.Phase + 0.025);
+            }
+        };
+        _titleSnowTimer.Start();
+    }
+
+    private void StopTitleSnow()
+    {
+        _titleSnowTimer?.Stop();
+        _titleSnowTimer = null;
     }
 
     public void StartGame()
     {
-        if (_data == null) return;        ResetScene();
+        if (_data == null) return;
+        StopTitleSnow();        ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
         Hud.Visibility = Visibility.Visible;
@@ -313,6 +375,7 @@ public partial class PlayerControl : UserControl
     public void StartAt(int node)
     {
         if (_data == null) return;
+        StopTitleSnow();
         ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
@@ -3584,6 +3647,7 @@ public partial class PlayerControl : UserControl
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 10),
                 FontSize = 20,
+                Foreground = new SolidColorBrush(Color.FromRgb(0xF5, 0xF7, 0xFF)),
                 Padding = new Thickness(24, 12, 24, 12),
             };
             var node = act.Node;
@@ -4031,6 +4095,8 @@ public partial class PlayerControl : UserControl
         ResetScene();
         EndScreen.Visibility = Visibility.Collapsed;
         TitleScreen.Visibility = Visibility.Visible;
+        Mouse.OverrideCursor = null;
+        StartTitleSnow();
         UpdateTitleButtons();
     }
 }
