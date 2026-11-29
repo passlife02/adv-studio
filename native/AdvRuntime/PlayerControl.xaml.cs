@@ -175,6 +175,9 @@ public partial class PlayerControl : UserControl
     private DispatcherTimer? _titleSnowTimer;
     private readonly List<(Ellipse Shape, double Speed, double Drift, double Phase)> _titleSnowFlakes = new();
     private readonly Random _titleRandom = new();
+    private MediaPlayer? _titleBgm;
+    private DispatcherTimer? _titleBgmFadeTimer;
+    private bool _titleBgmMuted;
     private bool _hudHidden;
 
     public string SaveDir { get; set; } = Path.Combine(AppContext.BaseDirectory, "saves");
@@ -272,6 +275,7 @@ public partial class PlayerControl : UserControl
         catch { }
         StartTitleCharacterMotion();
         StartTitleSnow();
+        PlayTitleBgm();
     }
 
     private void StartTitleCharacterMotion()
@@ -296,6 +300,68 @@ public partial class PlayerControl : UserControl
         TitleCharacterScale.BeginAnimation(ScaleTransform.ScaleYProperty, null);
         TitleCharacterSkew.BeginAnimation(SkewTransform.AngleXProperty, null);
         TitleCharacterMove.BeginAnimation(TranslateTransform.XProperty, null);
+    }
+
+    private void PlayTitleBgm()
+    {
+        if (_titleBgm != null || _titleBgmMuted) return;
+        var path = Path.Combine(_assetsRoot, "ui", "title_theme.mp3");
+        if (!File.Exists(path)) return;
+        try
+        {
+            var player = new MediaPlayer();
+            player.Open(new Uri(path));
+            player.MediaFailed += (_, _) => { };
+            player.MediaEnded += (_, _) =>
+            {
+                player.Position = TimeSpan.Zero;
+                player.Play();
+            };
+            player.Play();
+            _titleBgm = player;
+            var target = Math.Clamp(_settings.VolumeMaster * _settings.VolumeBgm * 0.52, 0, 1);
+            player.Volume = 0;
+            var started = DateTime.UtcNow;
+            _titleBgmFadeTimer?.Stop();
+            _titleBgmFadeTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(50) };
+            _titleBgmFadeTimer.Tick += (_, _) =>
+            {
+                var progress = Math.Clamp((DateTime.UtcNow - started).TotalMilliseconds / 1600.0, 0, 1);
+                player.Volume = target * progress;
+                if (progress >= 1)
+                {
+                    _titleBgmFadeTimer?.Stop();
+                    _titleBgmFadeTimer = null;
+                }
+            };
+            _titleBgmFadeTimer.Start();
+        }
+        catch { }
+    }
+
+    private void StopTitleBgm()
+    {
+        _titleBgmFadeTimer?.Stop();
+        _titleBgmFadeTimer = null;
+        if (_titleBgm == null) return;
+        try { _titleBgm.Stop(); _titleBgm.Close(); } catch { }
+        _titleBgm = null;
+    }
+
+    private void TitleAudioButton_Click(object sender, RoutedEventArgs e)
+    {
+        _titleBgmMuted = !_titleBgmMuted;
+        TitleAudioButton.Content = _titleBgmMuted ? "♪̸" : "♪";
+        TitleAudioButton.ToolTip = _titleBgmMuted ? "播放主界面音乐" : "关闭主界面音乐";
+        if (_titleBgmMuted)
+        {
+            if (_titleBgm != null) _titleBgm.Volume = 0;
+        }
+        else
+        {
+            if (_titleBgm == null) PlayTitleBgm();
+            else _titleBgm.Volume = Math.Clamp(_settings.VolumeMaster * _settings.VolumeBgm * 0.52, 0, 1);
+        }
     }
 
     private void StartTitleSnow()
@@ -358,6 +424,7 @@ public partial class PlayerControl : UserControl
         if (_data == null) return;
         StopTitleSnow();
         StopTitleCharacterMotion();
+        StopTitleBgm();
         ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
@@ -428,6 +495,7 @@ public partial class PlayerControl : UserControl
         if (_data == null) return;
         StopTitleSnow();
         StopTitleCharacterMotion();
+        StopTitleBgm();
         ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
@@ -1600,6 +1668,8 @@ public partial class PlayerControl : UserControl
     {
         if (_bgm != null)
             _bgm.Volume = Math.Clamp(_bgmVol * _settings.VolumeMaster * _settings.VolumeBgm, 0, 1);
+        if (_titleBgm != null && !_titleBgmMuted)
+            _titleBgm.Volume = Math.Clamp(_settings.VolumeMaster * _settings.VolumeBgm * 0.52, 0, 1);
         if (_voicePlayer != null)
             _voicePlayer.Volume = Math.Clamp(_settings.VolumeMaster * _settings.VolumeVoice, 0, 1);
         foreach (var player in _sfx)
@@ -2261,6 +2331,7 @@ public partial class PlayerControl : UserControl
 
     private void ApplyState(SaveState state)
     {
+        StopTitleBgm();
         _running = false;
         _advance?.TrySetResult(true);
         _advance = null;
@@ -4286,6 +4357,7 @@ public partial class PlayerControl : UserControl
         Mouse.OverrideCursor = null;
         StartTitleCharacterMotion();
         StartTitleSnow();
+        PlayTitleBgm();
         UpdateTitleButtons();
     }
 }
