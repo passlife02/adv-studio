@@ -41,38 +41,50 @@ native/
 
 ---
 
-## 2. 直接运行
+## 2. 安装与运行
 
-双击根目录 **`ADVStudio.exe`**。
+### 从 Release 下载（推荐）
 
-- 需要 **.NET 8 Desktop Runtime**（本机已安装；[下载](https://dotnet.microsoft.com/download/dotnet/8.0)）。
-- 如果 SmartScreen 提示“未知发布者”，点“更多信息 → 仍要运行”。
-- 备用启动：双击 `启动 ADV Studio.bat`。
+在 [Releases](https://github.com/passlife02/adv-studio/releases/latest) 下载：
 
-整个 `GALGAME` 文件夹就是便携版；`projects/` 是工程，`exports-native/` 是导出成品。
+- **`ADVStudio-Setup.exe`**：单文件自解压程序，自带 .NET 8 运行时；
+- **`ADVStudio-Portable.zip`**：免安装便携版，解压后运行 `启动 ADV Studio (免安装).bat`。
 
-### 免安装便携版（不需要装 .NET）
+需要 Windows 10/11 x64。SmartScreen 提示“未知发布者”时，点「更多信息 → 仍要运行」。
 
-```text
-native\dist\ADVStudio-Portable\
-  启动 ADV Studio (免安装).bat
-  ADVStudio.exe
-  shared\ host\ ...     ← 自带 .NET 8 运行时
+### 从源码构建
+
+源码仓库不提交 `ADVStudio.exe`、`ADVStudio-Setup.exe` 和便携包，避免把构建产物混进 Git。
+
+需要 **.NET 8 SDK**：
+
+```powershell
+$env:DOTNET_CLI_HOME="$pwd\.dotnet"
+$env:NUGET_PACKAGES="$pwd\.nuget"
+
+dotnet build native\AdvStudio\AdvStudio.csproj -c Release
+dotnet build native\AdvPlayer\AdvPlayer.csproj -c Release
 ```
 
-双击那个 bat 即可运行（它会设置 `DOTNET_ROOT`）。
+构建输出：
 
-也可以直接分发单文件压缩包：`ADVStudio-Portable.zip`（解压后同样双击 bat）。
+```text
+native/AdvStudio/bin/Release/net8.0-windows/ADVStudio.exe
+native/AdvPlayer/bin/Release/net8.0-windows/ADVPlayer.exe
+```
 
-### 单文件 exe（不需要装 .NET）
+也可以运行 `native/build-singlefile.ps1` 重新生成本地 Portable ZIP 和 Setup EXE。完整打包步骤见 [第 6 节](#6-构建源码)。
 
-根目录 **`ADVStudio-Setup.exe`** 是单文件自解压程序：
+### 旧版本地布局
 
-- 首次运行解压到 `%LOCALAPPDATA%\ADVStudio`
-- 自带 .NET 8 运行时
-- 之后双击仍可直接启动（会检查 payload 版本）
+如果使用开发者本地目录，而不是 GitHub 源码包：
 
-它用 .NET Framework 写了一个很小的启动器，把 64 MB 的便携包嵌进 exe；不是 `dotnet publish --self-contained` 产物（当前 NuGet 离线，runtime pack 拉不到）。如果要纯 .NET 单文件版本，联网后运行 `native/build-selfcontained.ps1`。
+- `ADVStudio.exe` 是 Studio 主程序；
+- `ADVStudio-Setup.exe` 是单文件自解压程序；
+- `native\dist\ADVStudio-Portable\` 是自带运行时的便携版；
+- `projects/` 是工程，`exports-native/` 是导出成品。
+
+单文件 Setup 首次运行解压到 `%LOCALAPPDATA%\ADVStudio`，之后双击仍可直接启动。
 
 ---
 
@@ -713,15 +725,20 @@ dotnet publish native\AdvPlayer\AdvPlayer.csproj -c Release --no-self-contained 
 
 ```
 GALGAME\
-  ADVStudio.exe              原生 Studio
-  AdvCore.dll / AdvRuntime.dll
-  native\                    源码 + 发布产物 + 主题
-  projects\demo\             示例工程
-  exports-native\demo\       已导出的原生游戏
+  native\                    源码
+  projects\galdemo\          示例工程
+  docs\                      截图、技术说明、发布清单
   plugins\themes\            用户外观插件
-  docs\                      截图 + 技术说明
   legacy_web\                旧版 Web/Edge 实现（存档）
   legacy_vne\                更早的 VoidNovelEngine 方案（存档）
 ```
+
+> GitHub 源码仓库不包含根目录 `ADVStudio.exe`、`native/dist/`、`exports-native/`；这些是本机构建产物，请从 Release 下载或按第 2 节构建。
+
+## 10. 文档
+
+- [GitHub 发布清单](docs/GITHUB_PUBLISH.md)
+- [30 分钟做出第一部 ADV](docs/30分钟做出第一部ADV.md)
+- [ADV Studio 技术说明](docs/ADVStudio%20技术说明.md)
 
 许可证：MIT。
