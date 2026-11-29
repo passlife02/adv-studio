@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.IO;
+using System.Text.RegularExpressions;
 using System.Windows;
 using System.Windows.Automation;
 using System.Windows.Controls;
@@ -19,6 +20,9 @@ public sealed class WorkspacePage : UserControl
     private readonly TextBox _width;
     private readonly TextBox _height;
     private readonly StackPanel _assetList = new();
+    private readonly TextBox _assetSearch;
+    private readonly ComboBox _assetFilter;
+    private readonly ComboBox _assetGroup;
     private readonly StackPanel _diagnostics = new();
     private readonly TextBlock _buildInfo;
     private readonly TextBlock _assetCount;
@@ -39,6 +43,7 @@ public sealed class WorkspacePage : UserControl
 
         // assets
         var left = new Grid { Margin = new Thickness(0, 4, 12, 0) };
+        left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         left.RowDefinitions.Add(new RowDefinition { Height = GridLength.Auto });
         left.RowDefinitions.Add(new RowDefinition { Height = new GridLength(1, GridUnitType.Star) });
         var head = new Grid { Margin = new Thickness(2, 0, 2, 10) };
@@ -61,6 +66,45 @@ public sealed class WorkspacePage : UserControl
         head.Children.Add(importRow);
         left.Children.Add(head);
 
+        var filters = new StackPanel { Margin = new Thickness(2, 0, 2, 8) };
+        _assetSearch = new TextBox
+        {
+            Height = 28,
+            Style = (Style)Application.Current.Resources["InputBox"],
+            FontSize = 11,
+            Margin = new Thickness(0, 0, 0, 6),
+            ToolTip = "按文件名或相对路径筛选素材",
+        };
+        AutomationProperties.SetName(_assetSearch, "筛选素材");
+        _assetSearch.TextChanged += (_, _) => RefreshAssets();
+        filters.Children.Add(_assetSearch);
+        var selectRow = new Grid();
+        selectRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        selectRow.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        _assetFilter = new ComboBox { Height = 28, FontSize = 11, Margin = new Thickness(0, 0, 4, 0) };
+        _assetFilter.Items.Add("全部类型");
+        _assetFilter.Items.Add("背景");
+        _assetFilter.Items.Add("立绘");
+        _assetFilter.Items.Add("CG");
+        _assetFilter.Items.Add("音乐");
+        _assetFilter.Items.Add("音效");
+        _assetFilter.Items.Add("其他");
+        _assetFilter.SelectedIndex = 0;
+        _assetFilter.SelectionChanged += (_, _) => RefreshAssets();
+        AutomationProperties.SetName(_assetFilter, "素材类型筛选");
+        selectRow.Children.Add(_assetFilter);
+        _assetGroup = new ComboBox { Height = 28, FontSize = 11, Margin = new Thickness(4, 0, 0, 0) };
+        _assetGroup.Items.Add("按类型分组");
+        _assetGroup.Items.Add("按文件名分组");
+        _assetGroup.SelectedIndex = 0;
+        _assetGroup.SelectionChanged += (_, _) => RefreshAssets();
+        AutomationProperties.SetName(_assetGroup, "素材分组方式");
+        Grid.SetColumn(_assetGroup, 1);
+        selectRow.Children.Add(_assetGroup);
+        filters.Children.Add(selectRow);
+        Grid.SetRow(filters, 1);
+        left.Children.Add(filters);
+
         var card = new Border
         {
             Background = Ui.Brush("SurfaceBrush"),
@@ -70,9 +114,16 @@ public sealed class WorkspacePage : UserControl
             Padding = new Thickness(10),
         };
         var scroll = new ScrollViewer { VerticalScrollBarVisibility = ScrollBarVisibility.Auto };
+        scroll.PreviewMouseWheel += (_, e) =>
+        {
+            if (scroll.ScrollableHeight <= 0) return;
+            var target = Math.Clamp(scroll.VerticalOffset - e.Delta * 0.75, 0, scroll.ScrollableHeight);
+            scroll.ScrollToVerticalOffset(target);
+            e.Handled = true;
+        };
         scroll.Content = _assetList;
         card.Child = scroll;
-        Grid.SetRow(card, 1);
+        Grid.SetRow(card, 2);
         left.Children.Add(card);
         Grid.SetColumn(left, 0); grid.Children.Add(left);
 
@@ -352,46 +403,164 @@ public sealed class WorkspacePage : UserControl
     private void RefreshAssets()
     {
         _assetList.Children.Clear();
-        if (AppState.Current == null) return;
-        var assets = AppState.Store.ListAssets(AppState.Current);
-        _assetCount.Text = $"{assets.Count} 个素材";
-        foreach (var asset in assets)
+        if (AppState.Current == null)
         {
-            var row = new Grid { Margin = new Thickness(0, 3, 0, 3), Cursor = System.Windows.Input.Cursors.Hand };
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
-            row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
-            var thumb = new Border
+            _assetCount.Text = "0 个素材";
+            return;
+        }
+
+        var all = AppState.Store.ListAssets(AppState.Current);
+        var query = _assetSearch.Text.Trim();
+        var filter = _assetFilter.SelectedIndex;
+        var filtered = all
+            .Where(asset => MatchesFilter(asset, filter))
+            .Where(asset => query.Length == 0 ||
+                            asset.Name.Contains(query, StringComparison.OrdinalIgnoreCase) ||
+                            asset.Rel.Contains(query, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        _assetCount.Text = filtered.Count == all.Count
+            ? $"{all.Count} 个素材"
+            : $"显示 {filtered.Count} / {all.Count} 个素材";
+
+        if (filtered.Count == 0)
+        {
+            _assetList.Children.Add(new Border
             {
-                Width = 46, Height = 46, CornerRadius = new CornerRadius(8),
-                Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x19)),
-                ClipToBounds = true,
-            };
-            if (asset.Kind is "bg" or "chara" or "cg")
+                Margin = new Thickness(2, 4, 2, 4),
+                Padding = new Thickness(12),
+                CornerRadius = new CornerRadius(8),
+                Background = Ui.Brush("SurfaceAltBrush"),
+                Child = Ui.Text("没有匹配的素材", "DimText", 11),
+            });
+            RefreshStepper();
+            return;
+        }
+
+        var byFilename = _assetGroup.SelectedIndex == 1;
+        foreach (var group in filtered
+                     .GroupBy(asset => byFilename ? FilenamePrefix(asset.Name) : KindLabel(asset.Kind))
+                     .OrderBy(group => GroupOrder(group.Key, byFilename))
+                     .ThenBy(group => group.Key, StringComparer.OrdinalIgnoreCase))
+        {
+            _assetList.Children.Add(new Border
             {
-                try
+                Margin = new Thickness(0, 6, 0, 3),
+                Padding = new Thickness(6, 4, 6, 4),
+                CornerRadius = new CornerRadius(6),
+                Background = Ui.Brush("SurfaceAltBrush"),
+                Child = new Grid
                 {
-                    var bmp = new BitmapImage();
-                    bmp.BeginInit();
-                    bmp.CacheOption = BitmapCacheOption.OnLoad;
-                    bmp.DecodePixelWidth = 96;
-                    bmp.UriSource = new Uri(asset.FullPath);
-                    bmp.EndInit();
-                    thumb.Child = new Image { Source = bmp, Stretch = Stretch.UniformToFill };
-                }
-                catch { }
-            }
-            else thumb.Child = Ui.Icon(asset.Kind == "bgm" ? "\uE8D6" : "\uE767", 18, "Brand2Brush");
-            row.Children.Add(thumb);
-            var info = new StackPanel { Margin = new Thickness(10, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center };
-            info.Children.Add(Ui.Text(asset.Name, "Body", 12.5));
-            info.Children.Add(Ui.Text(asset.Kind, "DimText", 10));
-            Grid.SetColumn(info, 1);
-            row.Children.Add(info);
-            row.MouseLeftButtonUp += (_, _) => InsertAsset(asset);
-            _assetList.Children.Add(row);
+                    Children =
+                    {
+                        Ui.Text(group.Key, "DimText", 10.5),
+                        new TextBlock
+                        {
+                            Text = group.Count().ToString(),
+                            FontFamily = new FontFamily("Microsoft YaHei UI"),
+                            FontSize = 10,
+                            Foreground = Ui.Brush("DimBrush"),
+                            HorizontalAlignment = HorizontalAlignment.Right,
+                        },
+                    },
+                },
+            });
+            foreach (var asset in group.OrderBy(asset => asset.Name, StringComparer.OrdinalIgnoreCase))
+                AddAssetRow(asset);
         }
         RefreshStepper();
     }
+
+    private void AddAssetRow(AssetInfo asset)
+    {
+        var row = new Grid { Margin = new Thickness(0, 3, 0, 3), Cursor = Cursors.Hand };
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(52) });
+        row.ColumnDefinitions.Add(new ColumnDefinition { Width = new GridLength(1, GridUnitType.Star) });
+        var thumb = new Border
+        {
+            Width = 46,
+            Height = 46,
+            CornerRadius = new CornerRadius(8),
+            Background = new SolidColorBrush(Color.FromRgb(0x0B, 0x11, 0x19)),
+            ClipToBounds = true,
+        };
+        if (asset.Kind is "bg" or "chara" or "cg" or "ui" or "texture" or "image")
+        {
+            try
+            {
+                var bmp = new BitmapImage();
+                bmp.BeginInit();
+                bmp.CacheOption = BitmapCacheOption.OnLoad;
+                bmp.DecodePixelWidth = 96;
+                bmp.UriSource = new Uri(asset.FullPath);
+                bmp.EndInit();
+                thumb.Child = new Image { Source = bmp, Stretch = Stretch.UniformToFill };
+            }
+            catch { }
+        }
+        else thumb.Child = Ui.Icon(asset.Kind == "bgm" ? "\uE8D6" : "\uE767", 18, "Brand2Brush");
+        row.Children.Add(thumb);
+
+        var info = new StackPanel
+        {
+            Margin = new Thickness(10, 0, 0, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        };
+        info.Children.Add(Ui.Text(asset.Name, "Body", 12.5));
+        info.Children.Add(Ui.Text($"{KindLabel(asset.Kind)} · {Path.GetExtension(asset.Name).TrimStart('.').ToUpperInvariant()}", "DimText", 10));
+        Grid.SetColumn(info, 1);
+        row.Children.Add(info);
+        row.MouseLeftButtonUp += (_, _) => InsertAsset(asset);
+        _assetList.Children.Add(row);
+    }
+
+    private static bool MatchesFilter(AssetInfo asset, int filter) => filter switch
+    {
+        0 => true,
+        1 => asset.Kind == "bg",
+        2 => asset.Kind == "chara",
+        3 => asset.Kind == "cg",
+        4 => asset.Kind == "bgm",
+        5 => asset.Kind == "se",
+        6 => asset.Kind is not ("bg" or "chara" or "cg" or "bgm" or "se"),
+        _ => true,
+    };
+
+    private static string KindLabel(string kind) => kind.ToLowerInvariant() switch
+    {
+        "bg" => "背景",
+        "chara" => "立绘",
+        "cg" => "CG",
+        "bgm" => "音乐",
+        "se" => "音效",
+        "voice" => "语音",
+        "ui" => "UI",
+        "texture" => "纹理",
+        "image" => "图片",
+        _ => "其他",
+    };
+
+    private static string FilenamePrefix(string name)
+    {
+        var stem = Path.GetFileNameWithoutExtension(name);
+        var match = Regex.Match(stem, @"^[A-Za-z_\u4e00-\u9fa5]+");
+        var prefix = match.Success ? match.Value : "其他";
+        return prefix.Length > 12 ? prefix[..12] : prefix;
+    }
+
+    private static int GroupOrder(string key, bool byFilename)
+    {
+        if (byFilename) return 0;
+        return key switch
+        {
+            "背景" => 0,
+            "立绘" => 1,
+            "CG" => 2,
+            "音乐" => 3,
+            "音效" => 4,
+            _ => 5,
+        };
+    }
+
 
     private void OnFilesDropped(object sender, DragEventArgs e)
     {
