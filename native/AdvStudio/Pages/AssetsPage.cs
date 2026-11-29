@@ -111,6 +111,7 @@ public sealed class AssetsPage : UserControl
             VerticalScrollBarVisibility = ScrollBarVisibility.Auto,
             Content = _list,
         };
+        listScroll.PreviewMouseWheel += (_, e) => ScrollByWheel(listScroll, e);
         listCard.Child = listScroll;
         body.Children.Add(listCard);
 
@@ -128,6 +129,7 @@ public sealed class AssetsPage : UserControl
             HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled,
             Content = _detail,
         };
+        detailScroll.PreviewMouseWheel += (_, e) => ScrollByWheel(detailScroll, e);
         detailCard.Child = detailScroll;
         Grid.SetColumn(detailCard, 1);
         body.Children.Add(detailCard);
@@ -548,9 +550,16 @@ public sealed class AssetsPage : UserControl
         return result;
     }
 
-    private static bool MatchesReference(AssetInfo asset, string line, string stem, List<string> roles)
+    private static void ScrollByWheel(ScrollViewer scroll, MouseWheelEventArgs e)
     {
-        var text = line.TrimStart();
+        if (scroll.ScrollableHeight <= 0) return;
+        var target = Math.Clamp(scroll.VerticalOffset - e.Delta * 0.75, 0, scroll.ScrollableHeight);
+        scroll.ScrollToVerticalOffset(target);
+        e.Handled = true;
+    }
+
+    private static bool MatchesReference(AssetInfo asset, string line, string stem, List<string> roles)
+    {        var text = line.TrimStart();
         var hasName = line.Contains(stem, StringComparison.OrdinalIgnoreCase) ||
                       roles.Any(role => line.Contains(role, StringComparison.OrdinalIgnoreCase));
         return asset.Kind.ToLowerInvariant() switch
