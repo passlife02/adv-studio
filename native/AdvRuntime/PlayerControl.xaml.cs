@@ -23,6 +23,8 @@ public partial class PlayerControl : UserControl
     private int _ip;
     private readonly Dictionary<string, object?> _flags = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, Image> _sprites = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, string> _spritePositions = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, (double Width, double Height)> _spriteSizes = new(StringComparer.OrdinalIgnoreCase);
     private readonly Image[] _bgLayers = new Image[2];
     private int _bgFront;
     private string? _currentBg;
@@ -298,6 +300,8 @@ public partial class PlayerControl : UserControl
         PanelOverlay.Visibility = Visibility.Collapsed;
         _flags.Clear();
         _sprites.Clear();
+        _spritePositions.Clear();
+        _spriteSizes.Clear();
         SpriteLayer.Children.Clear();
         ChoicePanel.Children.Clear();
         ChoicePanel.Visibility = Visibility.Collapsed;
@@ -939,15 +943,19 @@ public partial class PlayerControl : UserControl
         var height = bitmap.PixelHeight * scale;
         image.Width = width;
         image.Height = height;
+        var id = node.Id ?? "";
+        _spritePositions[id] = string.IsNullOrWhiteSpace(node.Pos) ? "center" : node.Pos;
+        _spriteSizes[id] = (width, height);
         var (x, y) = Position(node.Pos, width, height);
         Canvas.SetLeft(image, x);
         Canvas.SetTop(image, y);
 
-        if (!_sprites.ContainsKey(node.Id ?? ""))
+        if (!_sprites.ContainsKey(id))
         {
-            _sprites[node.Id ?? ""] = image;
+            _sprites[id] = image;
             SpriteLayer.Children.Add(image);
         }
+        ArrangeSprites(false);
         var showFade = new DoubleAnimation(1, TimeSpan.FromSeconds(Math.Max(0.05, node.Fade)))
         {
             EasingFunction = EaseFunction(node.Ease),
@@ -965,6 +973,9 @@ public partial class PlayerControl : UserControl
         }
         if (node.Id == null || !_sprites.TryGetValue(node.Id, out var image)) return;
         _sprites.Remove(node.Id);
+        _spritePositions.Remove(node.Id);
+        _spriteSizes.Remove(node.Id);
+        ArrangeSprites(true);
         var fade = new DoubleAnimation(0, TimeSpan.FromSeconds(Math.Max(0.05, node.Fade)))
         {
             EasingFunction = EaseFunction(node.Ease),
@@ -1017,6 +1028,8 @@ public partial class PlayerControl : UserControl
         var scale = node.Scale > 0 ? node.Scale : Math.Min(1.0, 1080 * 0.96 / bitmap.PixelHeight);
         image.Width = bitmap.PixelWidth * scale;
         image.Height = bitmap.PixelHeight * scale;
+        _spritePositions[id] = string.IsNullOrWhiteSpace(node.Pos) ? "center" : node.Pos;
+        _spriteSizes[id] = (image.Width, image.Height);
         var (x, y) = Position(node.Pos, image.Width, image.Height);
         Canvas.SetLeft(image, x);
         Canvas.SetTop(image, y);
@@ -1025,6 +1038,7 @@ public partial class PlayerControl : UserControl
             _sprites[id] = image;
             SpriteLayer.Children.Add(image);
         }
+        ArrangeSprites(false);
         var index = 0;
         var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(1.0 / fps) };
         timer.Tick += (_, _) =>
@@ -1097,10 +1111,74 @@ public partial class PlayerControl : UserControl
     private void MoveSprite(GameNode node)
     {
         if (node.Id == null || !_sprites.TryGetValue(node.Id, out var image)) return;
-        var (x, y) = Position(node.Pos, image.Width, image.Height);
-        var duration = TimeSpan.FromSeconds(Math.Max(0.05, node.Dur));
-        image.BeginAnimation(Canvas.LeftProperty, new DoubleAnimation(x, duration) { EasingFunction = EaseFunction(node.Ease) });
-        image.BeginAnimation(Canvas.TopProperty, new DoubleAnimation(y, duration) { EasingFunction = EaseFunction(node.Ease) });
+        _spritePositions[node.Id] = string.IsNullOrWhiteSpace(node.Pos) ? "center" : node.Pos;
+        if (!_spriteSizes.ContainsKey(node.Id)) _spriteSizes[node.Id] = (image.Width, image.Height);
+        ArrangeSprites(true);
+    }
+
+    private void ArrangeSprites(bool animate)
+    {
+        var entries = _sprites
+            .Where(pair => pair.Value.Parent == SpriteLayer && _spriteSizes.ContainsKey(pair.Key))
+            .Select(pair => new
+            {
+                Id = pair.Key,
+                Image = pair.Value,
+                Desired = DesiredPositionRatio(_spritePositions.GetValueOrDefault(pair.Key, "center")),
+                Size = _spriteSizes[pair.Key],
+            })
+            .OrderBy(item => item.Desired)
+            .ThenBy(item => item.Id, StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var count = entries.Count;
+        if (count == 0) return;
+        var duration = TimeSpan.FromMilliseconds(animate ? 260 : 1);
+        for (var index = 0; index < count; index++)
+        {
+            var entry = entries[index];
+            var center = count == 1
+                ? entry.Desired
+                : 0.5 + (index - (count - 1) / 2.0) * (0.9 / count);
+            var slotWidth = count == 1 ? entry.Size.Width : 1920.0 * 0.9 / count;
+            var scale = count == 1 ? 1 : Math.Min(1, slotWidth / Math.Max(1, entry.Size.Width) * 0.92);
+            var width = Math.Max(1, entry.Size.Width * scale);
+            var height = Math.Max(1, entry.Size.Height * scale);
+            var x = Math.Clamp(center * 1920 - width / 2, 8, Math.Max(8, 1920 - width - 8));
+            var y = Math.Max(0, 1080 - height + 1080 * 0.02);
+            entry.Image.Width = width;
+            entry.Image.Height = height;
+            if (animate)
+            {
+                entry.Image.BeginAnimation(Canvas.LeftProperty,
+                    new DoubleAnimation(x, duration) { EasingFunction = EaseFunction("easeOut") });
+                entry.Image.BeginAnimation(Canvas.TopProperty,
+                    new DoubleAnimation(y, duration) { EasingFunction = EaseFunction("easeOut") });
+            }
+            else
+            {
+                entry.Image.BeginAnimation(Canvas.LeftProperty, null);
+                entry.Image.BeginAnimation(Canvas.TopProperty, null);
+                Canvas.SetLeft(entry.Image, x);
+                Canvas.SetTop(entry.Image, y);
+            }
+        }
+    }
+
+    private static double DesiredPositionRatio(string? position)
+    {
+        var text = (position ?? "").Trim();
+        if (text.StartsWith('(') && text.EndsWith(')'))
+        {
+            var parts = text[1..^1].Split(',');
+            if (parts.Length > 0 && double.TryParse(parts[0].Trim(), out var px))
+                return Math.Clamp(px / 1920.0, 0.0, 1.0);
+        }
+        return text.ToLowerInvariant() switch
+        {
+            "left" => 0.18,
+            "right" => 0.82,
+            _ => 0.5,
+        };
     }
 
     private static IEasingFunction? EaseFunction(string? ease) => (ease ?? "").ToLowerInvariant() switch
@@ -1885,6 +1963,8 @@ public partial class PlayerControl : UserControl
         _inChoice = false;
         SpriteLayer.Children.Clear();
         _sprites.Clear();
+        _spritePositions.Clear();
+        _spriteSizes.Clear();
         _flags.Clear();
         foreach (var (key, value) in state.Flags) _flags[key] = value;
         _history.Clear();
@@ -1933,8 +2013,11 @@ public partial class PlayerControl : UserControl
             Canvas.SetTop(img, sprite.Y);
             SpriteLayer.Children.Add(img);
             _sprites[sprite.Id] = img;
+            _spritePositions[sprite.Id] = $"({sprite.X},{sprite.Y})";
+            _spriteSizes[sprite.Id] = (sprite.Width, sprite.Height);
             UnlockImage(sprite.Src);
         }
+        ArrangeSprites(false);
         if (state.Bgm != null && state.Bgm.Src.Length > 0)
         {
             try { PlayBgm(state.Bgm.Src, state.Bgm.Vol, state.Bgm.Loop, 0.2); } catch { }
@@ -1992,12 +2075,111 @@ public partial class PlayerControl : UserControl
         PanelOverlay.Visibility = Visibility.Visible;
     }
 
+    /// <summary>Esc 统一入口：关闭当前面板，或打开存档/读档/设置等系统菜单。</summary>
+    public bool HandleEscape()
+    {
+        if (_galleryFullOpen)
+        {
+            CloseGalleryFull();
+            return true;
+        }
+        if (PanelOverlay.Visibility == Visibility.Visible)
+        {
+            ClosePanel();
+            return true;
+        }
+        ShowPauseMenu();
+        return true;
+    }
+
+    private void ClosePanel()
+    {
+        PanelOverlay.Visibility = Visibility.Collapsed;
+        _galleryViewOpen = false;
+        _galleryFullOpen = false;
+        GalleryFull.Visibility = Visibility.Collapsed;
+        if (_running) ShowHud();
+    }
+
+    private void ShowPauseMenu()
+    {
+        var panel = new StackPanel();
+        panel.Children.Add(new TextBlock
+        {
+            Text = "按 Esc 返回游戏 · 面板空白处也可以关闭",
+            FontFamily = new FontFamily("Microsoft YaHei UI"),
+            FontSize = 14,
+            Foreground = new SolidColorBrush(Color.FromRgb(0x8E, 0x9B, 0xC4)),
+            Margin = new Thickness(0, 0, 0, 20),
+        });
+
+        void AddButton(string label, Action action, bool primary = false)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Width = 420,
+                Height = 54,
+                HorizontalAlignment = HorizontalAlignment.Left,
+                Margin = new Thickness(0, 0, 0, 10),
+                FontFamily = new FontFamily("Microsoft YaHei UI"),
+                FontSize = 20,
+                Cursor = Cursors.Hand,
+                Foreground = new SolidColorBrush(primary
+                    ? Color.FromRgb(0xFF, 0xCF, 0x87)
+                    : Color.FromRgb(0xEE, 0xF1, 0xFF)),
+                Background = new SolidColorBrush(primary
+                    ? Color.FromRgb(0x2A, 0x24, 0x1A)
+                    : Color.FromRgb(0x1A, 0x24, 0x33)),
+                BorderBrush = new SolidColorBrush(primary
+                    ? Color.FromRgb(0xFF, 0xCF, 0x87)
+                    : Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF)),
+                BorderThickness = new Thickness(1),
+            };
+            button.Click += (_, _) => action();
+            panel.Children.Add(button);
+        }
+
+        AddButton("继续游戏", ClosePanel, true);
+        if (_running)
+        {
+            AddButton("存档", () => ShowSlots(true));
+            AddButton("读档", () => ShowSlots(false));
+            AddButton("设置", () => Settings_Click(this, new RoutedEventArgs()));
+            AddButton("返回标题", () =>
+            {
+                if (MessageBox.Show("返回标题？未保存的当前进度会丢失。", "返回标题",
+                        MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+                ClosePanel();
+                BackTitleButton_Click(this, new RoutedEventArgs());
+            });
+        }
+        else if (TitleScreen.Visibility == Visibility.Visible)
+        {
+            AddButton("设置", () => Settings_Click(this, new RoutedEventArgs()));
+        }
+        else if (EndScreen.Visibility == Visibility.Visible)
+        {
+            AddButton("返回标题", () =>
+            {
+                ClosePanel();
+                BackTitleButton_Click(this, new RoutedEventArgs());
+            });
+            AddButton("设置", () => Settings_Click(this, new RoutedEventArgs()));
+        }
+        AddButton("退出游戏", () =>
+        {
+            if (MessageBox.Show("确定退出游戏？", "退出游戏",
+                    MessageBoxButton.YesNo, MessageBoxImage.Question) != MessageBoxResult.Yes) return;
+            Window.GetWindow(this)?.Close();
+        });
+        ShowPanel("系统菜单", panel);
+    }
+
     private void PanelOverlay_MouseLeftButtonDown(object sender, MouseButtonEventArgs e)
     {
         if (!ReferenceEquals(e.OriginalSource, PanelOverlay)) return;
-        PanelOverlay.Visibility = Visibility.Collapsed;
-        _galleryViewOpen = false;
-        if (_running) ShowHud();
+        ClosePanel();
     }
 
     private List<string> GalleryImageSources()
@@ -2890,6 +3072,12 @@ public partial class PlayerControl : UserControl
         }
         if (PanelOverlay.Visibility == Visibility.Visible)
         {
+            if (e.Key == Key.Escape)
+            {
+                ClosePanel();
+                e.Handled = true;
+                return;
+            }
             if (_galleryViewOpen && e.Key == Key.Left)
             {
                 NavigateGallery(-1);
@@ -2900,6 +3088,12 @@ public partial class PlayerControl : UserControl
                 NavigateGallery(1);
                 e.Handled = true;
             }
+            return;
+        }
+        if (e.Key == Key.Escape)
+        {
+            HandleEscape();
+            e.Handled = true;
             return;
         }
         if (e.Key == Key.H)
@@ -3131,9 +3325,10 @@ public partial class PlayerControl : UserControl
             : new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xFF, 0xFF));
     }
 
+    private void Menu_Click(object sender, RoutedEventArgs e) => ShowPauseMenu();
+
     private void Settings_Click(object sender, RoutedEventArgs e)
-    {
-        var panel = new StackPanel();
+    {        var panel = new StackPanel();
         panel.Children.Add(new TextBlock
         {
             Text = "对话框样式",

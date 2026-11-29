@@ -12,7 +12,7 @@ public partial class PlayerWindow : Window
     {
         InitializeComponent();
         Loaded += OnLoaded;
-        KeyDown += OnKeyDown;
+        PreviewKeyDown += OnPreviewKeyDown;
         Closing += (_, _) => Player.FlushState();
     }
 
@@ -53,9 +53,13 @@ public partial class PlayerWindow : Window
         }
     }
 
-    private void OnKeyDown(object sender, KeyEventArgs e)
+    private void OnPreviewKeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Escape) Close();
+        if (e.Key == Key.Escape)
+        {
+            Player.HandleEscape();
+            e.Handled = true;
+        }
         else if (e.Key == Key.F11)
         {
             WindowStyle = WindowStyle == WindowStyle.None ? WindowStyle.SingleBorderWindow : WindowStyle.None;

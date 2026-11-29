@@ -172,8 +172,9 @@
                     <Button Content="存档" Style="{StaticResource HudButton}" Click="Save_Click"/>
                     <Button Content="读档" Style="{StaticResource HudButton}" Click="Load_Click"/>
                     <Button x:Name="SkipButton" Content="跳过" Style="{StaticResource HudButton}" Click="Skip_Click"/>
-                    <Button x:Name="AutoButton" Content="自动" Style="{StaticResource HudButton}" Click="Auto_Click"/>
+                    <Button Content="自动" x:Name="AutoButton" Style="{StaticResource HudButton}" Click="Auto_Click"/>
                     <Button Content="设置" Style="{StaticResource HudButton}" Click="Settings_Click"/>
+                    <Button Content="菜单" Style="{StaticResource HudButton}" Click="Menu_Click"/>
                 </StackPanel>
 
                 <Grid x:Name="PanelOverlay" Visibility="Collapsed" Background="#B305070B"

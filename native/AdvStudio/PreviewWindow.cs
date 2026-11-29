@@ -215,7 +215,7 @@ public sealed class PreviewWindow : Window
             }
             else if (e.Key == Key.Escape)
             {
-                Close();
+                _player.HandleEscape();
                 e.Handled = true;
             }
         };
