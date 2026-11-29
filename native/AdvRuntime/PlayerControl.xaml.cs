@@ -43,6 +43,17 @@ public partial class PlayerControl : UserControl
         ["日向"] = Color.FromRgb(0xFF, 0xCF, 0x87),
         ["悠真"] = Color.FromRgb(0xA8, 0xC7, 0xFA),
         ["凛"] = Color.FromRgb(0xC7, 0xA8, 0xFF),
+        ["萧衍"] = Color.FromRgb(0x7E, 0xAA, 0xB4),
+        ["林洛诗"] = Color.FromRgb(0xA9, 0x97, 0xD0),
+        ["南宫子玉"] = Color.FromRgb(0xD9, 0xA4, 0x5E),
+        ["南宫轩"] = Color.FromRgb(0xC4, 0x7B, 0x9E),
+        ["沈重"] = Color.FromRgb(0x7F, 0xB0, 0x8E),
+        ["沈相"] = Color.FromRgb(0x90, 0x90, 0xA8),
+        ["南宫剑"] = Color.FromRgb(0xC0, 0x70, 0x70),
+        ["萧云山"] = Color.FromRgb(0x7F, 0xAE, 0xB8),
+        ["李德全"] = Color.FromRgb(0xB0, 0x9A, 0x7A),
+        ["柳三娘"] = Color.FromRgb(0xC9, 0xA4, 0x68),
+        ["苏晚"] = Color.FromRgb(0x83, 0x9B, 0xB0),
     };
     private static readonly Color[] NamePalette =
     {
