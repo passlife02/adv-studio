@@ -11,6 +11,7 @@ using System.Windows.Media.Animation;
 using System.Windows.Media.Effects;
 using System.Windows.Media.Imaging;
 using System.Windows.Threading;
+using Ellipse = System.Windows.Shapes.Ellipse;
 using AdvCore;
 using AdvCondition = AdvCore.Condition;
 
@@ -25,6 +26,8 @@ public partial class PlayerControl : UserControl
     private readonly Dictionary<string, Image> _sprites = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, string> _spritePositions = new(StringComparer.OrdinalIgnoreCase);
     private readonly Dictionary<string, (double Width, double Height)> _spriteSizes = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, Ellipse> _spriteShadows = new(StringComparer.OrdinalIgnoreCase);
+    private string? _speaker;
     private readonly Image[] _bgLayers = new Image[2];
     private int _bgFront;
     private string? _currentBg;
@@ -313,7 +316,10 @@ public partial class PlayerControl : UserControl
         _sprites.Clear();
         _spritePositions.Clear();
         _spriteSizes.Clear();
+        _spriteShadows.Clear();
+        _speaker = null;
         SpriteLayer.Children.Clear();
+        ShadowLayer.Children.Clear();
         ChoicePanel.Children.Clear();
         ChoicePanel.Visibility = Visibility.Collapsed;
         DialogBox.Visibility = Visibility.Collapsed;
@@ -526,6 +532,11 @@ public partial class PlayerControl : UserControl
         NameText.Text = who;
         NameText.Foreground = NameBrush(who);
         NameText.Visibility = string.IsNullOrWhiteSpace(who) ? Visibility.Collapsed : Visibility.Visible;
+        if (!string.Equals(_speaker, who, StringComparison.OrdinalIgnoreCase))
+        {
+            _speaker = string.IsNullOrWhiteSpace(who) ? null : who;
+            ArrangeSprites(false);
+        }
         DialogText.Inlines.Clear();
         _typingSegments = segments;
         _typingText = plain;
@@ -986,6 +997,7 @@ public partial class PlayerControl : UserControl
         _sprites.Remove(node.Id);
         _spritePositions.Remove(node.Id);
         _spriteSizes.Remove(node.Id);
+        if (_spriteShadows.Remove(node.Id, out var shadow)) ShadowLayer.Children.Remove(shadow);
         ArrangeSprites(true);
         var fade = new DoubleAnimation(0, TimeSpan.FromSeconds(Math.Max(0.05, node.Fade)))
         {
@@ -1151,13 +1163,30 @@ public partial class PlayerControl : UserControl
                 ? entry.Desired
                 : 0.5 + (index - (count - 1) / 2.0) * (0.9 / count);
             var slotWidth = count == 1 ? entry.Size.Width : 1920.0 * 0.9 / count;
-            var scale = count == 1 ? 1 : Math.Min(1, slotWidth / Math.Max(1, entry.Size.Width) * 0.92);
+            var isSpeaker = count > 1 && !string.IsNullOrWhiteSpace(_speaker) &&
+                            string.Equals(entry.Id, _speaker, StringComparison.OrdinalIgnoreCase);
+            var depth = count == 1
+                ? 1.0
+                : 1.0 - Math.Min(0.07, Math.Abs(index - (count - 1) / 2.0) * 0.07);
+            if (isSpeaker) depth += 0.035;
+            var scale = count == 1
+                ? 1
+                : Math.Min(1, slotWidth / Math.Max(1, entry.Size.Width) * 0.92) * depth;
             var width = Math.Max(1, entry.Size.Width * scale);
             var height = Math.Max(1, entry.Size.Height * scale);
             var x = Math.Clamp(center * 1920 - width / 2, 8, Math.Max(8, 1920 - width - 8));
             var y = Math.Max(0, 1080 - height + 1080 * 0.02);
             entry.Image.Width = width;
             entry.Image.Height = height;
+            Panel.SetZIndex(entry.Image, isSpeaker ? 2 : 1);
+            if (entry.Image.Effect == null) ConfigureSpritePresentation(entry.Image);
+            var shadow = EnsureSpriteShadow(entry.Id);
+            var shadowWidth = width * (isSpeaker ? 0.62 : 0.54);
+            shadow.Width = shadowWidth;
+            shadow.Height = 28;
+            shadow.Opacity = isSpeaker ? 0.52 : 0.34;
+            Canvas.SetLeft(shadow, center * 1920 - shadowWidth / 2);
+            Canvas.SetTop(shadow, 1038);
             if (animate)
             {
                 entry.Image.BeginAnimation(Canvas.LeftProperty,
@@ -1173,6 +1202,44 @@ public partial class PlayerControl : UserControl
                 Canvas.SetTop(entry.Image, y);
             }
         }
+    }
+
+    private static void ConfigureSpritePresentation(Image image)
+    {
+        RenderOptions.SetBitmapScalingMode(image, BitmapScalingMode.HighQuality);
+        image.Effect = new DropShadowEffect
+        {
+            Color = Colors.Black,
+            BlurRadius = 34,
+            ShadowDepth = 14,
+            Direction = 270,
+            Opacity = 0.52,
+        };
+        var mask = new LinearGradientBrush
+        {
+            StartPoint = new Point(0, 0),
+            EndPoint = new Point(0, 1),
+        };
+        mask.GradientStops.Add(new GradientStop(Colors.White, 0));
+        mask.GradientStops.Add(new GradientStop(Colors.White, 0.84));
+        mask.GradientStops.Add(new GradientStop(Color.FromArgb(0, 255, 255, 255), 1));
+        image.OpacityMask = mask;
+    }
+
+    private Ellipse EnsureSpriteShadow(string id)
+    {
+        if (_spriteShadows.TryGetValue(id, out var existing)) return existing;
+        var shadow = new Ellipse
+        {
+            Fill = new SolidColorBrush(Color.FromRgb(0, 0, 0)),
+            Opacity = 0.36,
+            IsHitTestVisible = false,
+            Effect = new BlurEffect { Radius = 24, KernelType = KernelType.Gaussian },
+        };
+        Panel.SetZIndex(shadow, 0);
+        ShadowLayer.Children.Add(shadow);
+        _spriteShadows[id] = shadow;
+        return shadow;
     }
 
     private static double DesiredPositionRatio(string? position)
@@ -1973,9 +2040,12 @@ public partial class PlayerControl : UserControl
         _choiceTcs = null;
         _inChoice = false;
         SpriteLayer.Children.Clear();
+        ShadowLayer.Children.Clear();
         _sprites.Clear();
         _spritePositions.Clear();
         _spriteSizes.Clear();
+        _spriteShadows.Clear();
+        _speaker = null;
         _flags.Clear();
         foreach (var (key, value) in state.Flags) _flags[key] = value;
         _history.Clear();
