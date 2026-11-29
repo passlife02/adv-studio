@@ -8,6 +8,8 @@
   <img src="https://img.shields.io/badge/version-0.1.0-green.svg" alt="Version 0.1.0">
   <img src="https://img.shields.io/badge/platform-Windows-lightgrey.svg" alt="Windows">
   <img src="https://img.shields.io/badge/.NET-8-purple.svg" alt=".NET 8">
+  <img src="https://github.com/passlife02/adv-studio/actions/workflows/build.yml/badge.svg" alt="Build">
+  <img src="https://img.shields.io/github/v/release/passlife02/adv-studio" alt="Latest release">
 </p>
 
 **English:** ADV Studio Native is a Windows visual-novel IDE built with WPF and .NET 8. It combines a visual plot planner, story map, performance timeline, live debug preview, asset manager, AI-assisted writing and multimodal screenshot import. Projects compile to a JSON game format and run in the bundled native `ADVPlayer.exe`.
