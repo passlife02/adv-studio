@@ -221,6 +221,7 @@ public partial class PlayerControl : UserControl
         }
         catch { }
         TitleText.Text = data.Meta.Title;
+        LoadTitleArt();
         ResetScene();
         TitleScreen.Visibility = Visibility.Visible;
         EndScreen.Visibility = Visibility.Collapsed;
@@ -232,10 +233,19 @@ public partial class PlayerControl : UserControl
         if (autoStart) StartGame();
     }
 
+    private void LoadTitleArt()
+    {
+        try
+        {
+            if (File.Exists(Path.Combine(_assetsRoot, "ui", "title_bg.png")))
+                TitleBackdrop.Source = LoadImage("ui/title_bg.png");
+        }
+        catch { }
+    }
+
     public void StartGame()
     {
-        if (_data == null) return;
-        ResetScene();
+        if (_data == null) return;        ResetScene();
         TitleScreen.Visibility = Visibility.Collapsed;
         EndScreen.Visibility = Visibility.Collapsed;
         Hud.Visibility = Visibility.Visible;
@@ -3483,11 +3493,12 @@ public partial class PlayerControl : UserControl
     }
 
     private void StartButton_Click(object sender, RoutedEventArgs e) => StartGame();
+    private void ExitButton_Click(object sender, RoutedEventArgs e) => Window.GetWindow(this)?.Close();
 
     private void UpdateTitleButtons()
     {
         if (ContinueButton != null)
-            ContinueButton.Visibility = HasAnySave() ? Visibility.Visible : Visibility.Collapsed;
+            ContinueButton.Visibility = Visibility.Visible;
         if (ChapterButton != null)
             ChapterButton.Visibility = _data is { Meta.Acts.Count: > 0 } ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -3503,6 +3514,11 @@ public partial class PlayerControl : UserControl
 
     private void ContinueButton_Click(object sender, RoutedEventArgs e)
     {
+        if (!HasAnySave())
+        {
+            ShowToast("还没有存档，请从「开始新章」进入");
+            return;
+        }
         var best = int.MinValue;
         var bestTime = DateTime.MinValue;
         var autoPath = Path.Combine(SaveDir, "autosave.json");
@@ -3537,6 +3553,26 @@ public partial class PlayerControl : UserControl
     {
         if (_data == null || _data.Meta.Acts.Count == 0) return;
         var panel = new StackPanel();
+        var tabs = new WrapPanel { Margin = new Thickness(0, 0, 0, 14) };
+        Button Tab(string label, Action action)
+        {
+            var button = new Button
+            {
+                Content = label,
+                Width = 120,
+                Height = 42,
+                Margin = new Thickness(0, 0, 8, 0),
+                FontSize = 17,
+            };
+            button.Click += (_, _) => action();
+            tabs.Children.Add(button);
+            return button;
+        }
+        Tab("章节", () => { });
+        Tab("鉴赏", () => GalleryButton_Click(this, new RoutedEventArgs()));
+        Tab("成就", () => AchievementButton_Click(this, new RoutedEventArgs()));
+        Tab("路线", () => RouteButton_Click(this, new RoutedEventArgs()));
+        panel.Children.Add(tabs);
         for (var i = 0; i < _data.Meta.Acts.Count; i++)
         {
             var act = _data.Meta.Acts[i];
