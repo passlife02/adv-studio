@@ -1,0 +1,20 @@
+{
+  "name": "Midnight Glass",
+  "author": "ADV Studio",
+  "description": "深空黑 + 紫光玻璃，创作工具默认外观",
+  "radius": 14,
+  "colors": {
+    "bg": "#070A12",
+    "surface": "#121830",
+    "surfaceAlt": "#1A2240",
+    "glass": "#14FFFFFF",
+    "text": "#EEF1FF",
+    "dim": "#8E9BC4",
+    "brand": "#7C5CFF",
+    "brand2": "#38BDF8",
+    "ok": "#34D399",
+    "warn": "#FBBF24",
+    "bad": "#F87171",
+    "border": "#26FFFFFF"
+  }
+}

@@ -1,0 +1,68 @@
+@title 星灯下的约定
+@bgm daily
+@size 1920 1080
+@cast 日向 hina
+@cast 悠真 yuma
+
+@act 第一幕 · 放学后
+#start
+@bg school fade=1.2
+@bgm daily loop vol=0.35 fade=1.5
+：{color=#FFD9A0}放学后的教室，{/color}只剩下夕阳和粉笔灰。{w=0.5}
+@show 日向 pos=(636,110) scale=0.9 fade=0.8
+日向：{b}你终于来了。{/b}{i}我还以为你忘了今天的约定。{/i}
+@se click
+@choice
+- 「一起回家吧」 -> walk
+- 「再待一会儿」 -> stay
+- 「推开天台的门」 -> promise if affection >= 3 lock="好感不足（需要 3）"
+- 「（似曾相识的感觉）」 -> promise if ng_plus
+@end
+
+#walk
+@set affection += 1
+@bg night fade=1.2
+@bgm night loop vol=0.3 fade=1.5
+@show 日向 smile pos=left fade=0.6
+日向：那……走吧。{speed=60}路灯亮起来的时候，街道会像一条银河。{/speed}
+@show 悠真 pos=right fade=0.6
+悠真：{size=32}那你负责许愿，我负责记住。{/size}
+@if affection >= 1
+日向：那就说好了，明年也要一起走这条路。
+@end
+@jump ending_good
+
+#stay
+@bg room fade=1.0
+@bgm daily loop vol=0.28 fade=1.0
+@show 日向 pos=center fade=0.6
+日向：再待一会儿也好。反正回家也没有人在等我。
+：你拉开椅子，在她旁边坐下。窗外的云慢慢变成橘色。
+@choice
+- 「以后我陪你」 -> promise
+- 「今天先到这里」 -> ending_normal
+@end
+
+#promise
+@set affection += 2
+@show 日向 smile pos=center fade=0.5
+日向：……真的？
+悠真：真的。明天、后天，还有明年。
+@jump ending_good
+
+@act 第二幕 · 星灯下的约定
+#ending_good
+@bg night fade=1.2
+@show 日向 smile pos=center fade=0.8
+@cg cg/star.png fade=0.8
+：那天晚上，你们在{ruby=ほしあかり}星灯{/ruby}下许了同一个愿望。
+@cgoff fade=0.6
+日向：晚安。{p}明天见。
+@ending 星灯下的约定
+
+#ending_normal
+@bg room fade=1.0
+@show 日向 pos=center fade=0.8
+日向：嗯，明天见。
+：你关上门，走廊里只剩下自己的脚步声。
+@ending 普通的告别

@@ -1,0 +1,20 @@
+{
+  "name": "Neon Terminal",
+  "author": "ADV Studio",
+  "description": "青绿霓虹 + 品红点缀，赛博叙事工作台",
+  "radius": 12,
+  "colors": {
+    "bg": "#05070C",
+    "surface": "#0C1220",
+    "surfaceAlt": "#121B2E",
+    "glass": "#12FFFFFF",
+    "text": "#E8FFF9",
+    "dim": "#7FA8A0",
+    "brand": "#5AF2C8",
+    "brand2": "#FF4D9D",
+    "ok": "#5AF2C8",
+    "warn": "#FFD166",
+    "bad": "#FF5C7A",
+    "border": "#24FFFFFF"
+  }
+}

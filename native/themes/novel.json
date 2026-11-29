@@ -1,0 +1,22 @@
+{
+  "name": "Novel Dawn",
+  "author": "ADV Studio",
+  "description": "暖纸色 + 珊瑚粉，接近主流视觉小说阅读界面",
+  "radius": 16,
+  "layout": { "sidebarWidth": 236, "sidebarCollapsed": 64 },
+  "components": { "spotlight": true, "glass": true, "hero": true },
+  "colors": {
+    "bg": "#F4EEE5",
+    "surface": "#FFFDF9",
+    "surfaceAlt": "#EDE4D7",
+    "glass": "#F2FFFDF9",
+    "text": "#2B2620",
+    "dim": "#7C7062",
+    "brand": "#D96C6C",
+    "brand2": "#5B8CFF",
+    "ok": "#4F9A74",
+    "warn": "#C08A3E",
+    "bad": "#C05A5A",
+    "border": "#22000000"
+  }
+}

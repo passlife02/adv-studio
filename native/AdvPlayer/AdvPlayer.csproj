@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0-windows</TargetFramework>
+    <UseWPF>true</UseWPF>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>ADVPlayer</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="AdvCore">
+      <HintPath>..\AdvCore\bin\Release\net8.0\AdvCore.dll</HintPath>
+    </Reference>
+    <Reference Include="AdvRuntime">
+      <HintPath>..\AdvRuntime\bin\Release\net8.0-windows\AdvRuntime.dll</HintPath>
+    </Reference>
+  </ItemGroup>
+</Project>

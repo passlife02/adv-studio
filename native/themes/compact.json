@@ -1,0 +1,21 @@
+{
+  "name": "Studio Compact",
+  "author": "ADV Studio",
+  "description": "紧凑侧栏 + 小圆角，适合小屏 / 多窗口",
+  "radius": 9,
+  "layout": { "sidebarWidth": 196, "sidebarCollapsed": 58 },
+  "colors": {
+    "bg": "#080B12",
+    "surface": "#111722",
+    "surfaceAlt": "#1A2230",
+    "glass": "#12FFFFFF",
+    "text": "#E9EEF7",
+    "dim": "#8794A8",
+    "brand": "#5B8CFF",
+    "brand2": "#7EE0C0",
+    "ok": "#34D399",
+    "warn": "#FBBF24",
+    "bad": "#F87171",
+    "border": "#24FFFFFF"
+  }
+}

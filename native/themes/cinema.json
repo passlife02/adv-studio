@@ -1,0 +1,21 @@
+{
+  "name": "Cinema Wide",
+  "author": "ADV Studio",
+  "description": "宽侧栏 + 大圆角，适合大屏沉浸创作",
+  "radius": 18,
+  "layout": { "sidebarWidth": 272, "sidebarCollapsed": 72 },
+  "colors": {
+    "bg": "#06080F",
+    "surface": "#101827",
+    "surfaceAlt": "#182236",
+    "glass": "#16FFFFFF",
+    "text": "#F2F5FC",
+    "dim": "#93A0B8",
+    "brand": "#E0A45C",
+    "brand2": "#6FD3C7",
+    "ok": "#34D399",
+    "warn": "#FBBF24",
+    "bad": "#F87171",
+    "border": "#2AFFFFFF"
+  }
+}

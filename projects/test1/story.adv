@@ -1,0 +1,10 @@
+@title 我的第一部 Galgame
+@size 1920 1080
+@cast 凛 rin
+
+#start
+@bg room fade=0.7
+@show 凛 pos=(1305,12) fade=0.4
+：这是你的第一句旁白，点击继续。
+凛：把 story.adv 改成你的故事吧。
+@ending

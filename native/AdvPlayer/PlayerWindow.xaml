@@ -1,0 +1,10 @@
+<Window x:Class="AdvPlayer.PlayerWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:runtime="clr-namespace:AdvRuntime;assembly=AdvRuntime"
+        Title="ADV" Width="1600" Height="900" WindowStartupLocation="CenterScreen"
+        WindowStyle="None" WindowState="Maximized" Background="#05070B">
+    <Grid>
+        <runtime:PlayerControl x:Name="Player"/>
+    </Grid>
+</Window>

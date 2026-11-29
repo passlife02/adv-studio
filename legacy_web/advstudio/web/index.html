@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADV Studio · 视觉小说自动开发工作台</title>
+<link rel="stylesheet" href="/web/style.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <div class="logo">A</div>
+    <div class="brand-text">
+      <strong>ADV STUDIO</strong>
+      <span>视觉小说自动开发工作台</span>
+    </div>
+  </div>
+
+  <div class="top-center">
+    <label class="project-select">
+      <span>项目</span>
+      <select id="projectSelect"></select>
+    </label>
+    <button class="btn ghost" id="btnNew">＋ 新建</button>
+    <button class="btn ghost" id="btnSettings">设置</button>
+  </div>
+
+  <div class="top-actions">
+    <span class="save-state" id="saveState">已保存</span>
+    <button class="btn" id="btnSave">保存</button>
+    <button class="btn ghost" id="btnQuit">退出</button>
+  </div>
+</header>
+
+<main class="layout" id="layout">
+  <aside class="panel assets-panel">
+    <div class="panel-head">
+      <h2>素材库</h2>
+      <div class="panel-head-actions">
+        <button class="btn small" id="btnImportFiles">导入文件</button>
+        <button class="btn small ghost" id="btnImportFolder">导入文件夹</button>
+      </div>
+    </div>
+    <div class="chips" id="assetChips">
+      <button class="chip active" data-kind="all">全部</button>
+      <button class="chip" data-kind="bg">背景</button>
+      <button class="chip" data-kind="chara">立绘</button>
+      <button class="chip" data-kind="bgm">音乐</button>
+      <button class="chip" data-kind="se">音效</button>
+    </div>
+    <div class="asset-grid" id="assetGrid"></div>
+    <div class="empty-hint" id="assetEmpty">还没有素材，点击“导入文件”或把素材拖进来。</div>
+  </aside>
+
+  <section class="panel editor-panel">
+    <div class="editor-toolbar">
+      <div class="title-edit">
+        <input id="projectTitle" placeholder="游戏标题" spellcheck="false">
+        <span class="tag" id="projectMeta">1920 × 1080</span>
+      </div>
+      <div class="editor-actions">
+        <button class="btn ghost" id="btnCheck">校验</button>
+        <button class="btn" id="btnBuild">构建</button>
+        <button class="btn accent" id="btnPreview" disabled>预览</button>
+        <button class="btn accent" id="btnExport">导出</button>
+      </div>
+    </div>
+
+    <div class="editor-wrap">
+      <div class="gutter" id="gutter">1</div>
+      <textarea id="editor" spellcheck="false" placeholder="在这里写剧本，或让右侧 AI 帮你生成……"></textarea>
+    </div>
+
+    <div class="diagnostics" id="diagnostics">
+      <div class="diag-title">诊断</div>
+      <div class="diag-list" id="diagList">尚未构建</div>
+    </div>
+  </section>
+
+  <aside class="panel side-panel">
+    <div class="side-section">
+      <div class="side-head">
+        <h2>AI 编剧</h2>
+        <span class="mini" id="aiModel">未配置</span>
+      </div>
+      <label class="field">
+        <span>故事梗概 / 要求</span>
+        <textarea id="aiOutline" rows="4" placeholder="例：雨天，主角在旧书店遇见多年未见的青梅竹马……"></textarea>
+      </label>
+      <label class="field">
+        <span>角色设定</span>
+        <textarea id="aiCharacters" rows="2" placeholder="凛：冷静的学姐，其实很怕孤独"></textarea>
+      </label>
+      <div class="field-row">
+        <label class="field"><span>风格</span><input id="aiTone" value="温柔、细腻、有画面感"></label>
+        <label class="field narrow"><span>章数</span><input id="aiChapters" type="number" min="1" max="6" value="1"></label>
+      </div>
+      <button class="btn accent full" id="btnAI">生成剧本并填入编辑器</button>
+      <div class="ai-result mini" id="aiResult"></div>
+    </div>
+
+    <div class="side-section">
+      <div class="side-head">
+        <h2>MCP 工具</h2>
+        <span class="mini">自动化</span>
+      </div>
+      <div class="field-row">
+        <label class="field"><span>服务</span><select id="mcpServer"></select></label>
+        <button class="btn small ghost" id="btnMcpList" style="margin-top:18px">连接</button>
+      </div>
+      <label class="field"><span>工具</span><select id="mcpTool"></select></label>
+      <label class="field"><span>参数 JSON</span><textarea id="mcpArgs" rows="3">{"text":"你好，ADV Studio"}</textarea></label>
+      <button class="btn full" id="btnMcpCall">调用工具</button>
+      <pre class="mcp-result" id="mcpResult">尚未连接</pre>
+    </div>
+
+    <div class="side-section">
+      <div class="side-head"><h2>项目信息</h2></div>
+      <div class="info-grid">
+        <label class="field"><span>标题</span><input id="infoTitle"></label>
+        <div class="field-row">
+          <label class="field"><span>宽</span><input id="infoWidth" type="number"></label>
+          <label class="field"><span>高</span><input id="infoHeight" type="number"></label>
+        </div>
+        <div class="mini" id="projectPath"></div>
+        <div class="stats" id="projectStats"></div>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<footer class="statusbar">
+  <span id="statusText">就绪</span>
+  <span class="status-right">Ctrl+S 保存 · Ctrl+Enter 构建 · 拖拽图片到素材库</span>
+</footer>
+
+<input type="file" id="fileInput" multiple accept="image/*,audio/*,video/*" hidden>
+<input type="file" id="folderInput" webkitdirectory multiple hidden>
+<input type="file" id="dropInput" hidden>
+
+<div class="modal hidden" id="modal">
+  <div class="modal-card" id="modalCard"></div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="/web/app.js"></script>
+</body>
+</html>

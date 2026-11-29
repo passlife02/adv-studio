@@ -1,0 +1,22 @@
+{
+  "name": "Minimal Ink",
+  "author": "ADV Studio",
+  "description": "无光斑、无毛玻璃、无大 Hero 的极简组件包",
+  "radius": 10,
+  "layout": { "sidebarWidth": 210, "sidebarCollapsed": 60 },
+  "components": { "spotlight": false, "glass": false, "hero": false },
+  "colors": {
+    "bg": "#F4F1EA",
+    "surface": "#FFFFFF",
+    "surfaceAlt": "#EEE9E0",
+    "glass": "#FFFFFFFF",
+    "text": "#1F1C18",
+    "dim": "#7B7368",
+    "brand": "#2F6B5E",
+    "brand2": "#B08948",
+    "ok": "#3E8E6E",
+    "warn": "#B07A28",
+    "bad": "#B14A3C",
+    "border": "#22000000"
+  }
+}

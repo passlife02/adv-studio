@@ -1,0 +1,26 @@
+{
+  "name": "Aurora Forge",
+  "author": "community",
+  "version": "1.0.0",
+  "description": "极光青 + 圆角大卡 + 无 Hero 的独立外观包",
+  "theme": {
+    "name": "Aurora Forge",
+    "radius": 16,
+    "layout": { "sidebarWidth": 244, "sidebarCollapsed": 66 },
+    "components": { "spotlight": true, "glass": true, "hero": false },
+    "colors": {
+      "bg": "#06100F",
+      "surface": "#0E1C1A",
+      "surfaceAlt": "#162926",
+      "glass": "#14FFFFFF",
+      "text": "#E9FFF9",
+      "dim": "#86A79F",
+      "brand": "#4FE0B0",
+      "brand2": "#62B8FF",
+      "ok": "#34D399",
+      "warn": "#FBBF24",
+      "bad": "#F87171",
+      "border": "#2AFFFFFF"
+    }
+  }
+}

@@ -1,0 +1,20 @@
+{
+  "name": "Sakura Paper",
+  "author": "ADV Studio",
+  "description": "暖白纸感 + 樱粉主色，适合白天写作",
+  "radius": 16,
+  "colors": {
+    "bg": "#F6F1EA",
+    "surface": "#FFFFFF",
+    "surfaceAlt": "#F1E7DE",
+    "glass": "#CCFFFFFF",
+    "text": "#2A2420",
+    "dim": "#8A7F74",
+    "brand": "#D76A8A",
+    "brand2": "#7AA6A0",
+    "ok": "#4C9A7A",
+    "warn": "#C98A3A",
+    "bad": "#C95A5A",
+    "border": "#22000000"
+  }
+}

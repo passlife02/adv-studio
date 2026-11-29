@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ADV</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="viewport">
+  <div id="stage">
+    <div id="bg-layer">
+      <div class="bg" id="bg-a"></div>
+      <div class="bg" id="bg-b"></div>
+      <div id="bg-shade"></div>
+    </div>
+    <div id="sprites"></div>
+    <div id="flash"></div>
+    <div id="loading">LOADING</div>
+
+    <div id="ui">
+      <div id="hud" class="hidden">
+        <button data-act="backlog" title="对话记录">记录</button>
+        <button data-act="save" title="存档">存档</button>
+        <button data-act="load" title="读档">读档</button>
+        <button data-act="auto" title="自动播放">自动</button>
+        <button data-act="skip" title="快进">快进</button>
+        <button data-act="settings" title="设置">设置</button>
+        <button data-act="fullscreen" title="全屏">全屏</button>
+      </div>
+
+      <div id="dialog-box" class="hidden">
+        <div id="name-box"></div>
+        <div id="text-box"></div>
+        <div id="next-hint">▼</div>
+      </div>
+
+      <div id="choices" class="hidden"></div>
+
+      <div id="title-screen">
+        <div class="title-inner">
+          <div class="title-kicker">ADV STUDIO PRESENTS</div>
+          <h1 id="game-title">未命名游戏</h1>
+          <div class="title-line"></div>
+          <div class="title-buttons">
+            <button class="primary" data-title="start">开始游戏</button>
+            <button data-title="continue">继续游戏</button>
+            <button data-title="settings">设置</button>
+          </div>
+          <div class="title-foot">点击 / 空格 推进 · Ctrl 快进 · Esc 菜单</div>
+        </div>
+      </div>
+
+      <div id="end-screen" class="hidden">
+        <div class="end-inner">
+          <div class="end-mark">END</div>
+          <div class="end-title">感谢游玩</div>
+          <div class="end-buttons">
+            <button data-end="title">返回标题</button>
+            <button data-end="load">读取存档</button>
+          </div>
+        </div>
+      </div>
+
+      <div id="overlay" class="hidden">
+        <div class="panel" id="overlay-panel"></div>
+      </div>
+
+      <div id="toast"></div>
+    </div>
+  </div>
+</div>
+<script src="game-data.js"></script>
+<script src="game.js"></script>
+</body>
+</html>
