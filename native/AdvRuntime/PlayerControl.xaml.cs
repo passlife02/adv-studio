@@ -1,4 +1,4 @@
-using System.IO;
+﻿using System.IO;
 using System.Media;
 using System.Runtime.InteropServices;
 using System.Text.Json;
@@ -215,6 +215,10 @@ public partial class PlayerControl : UserControl
         ResetScene();
         TitleScreen.Visibility = Visibility.Visible;
         EndScreen.Visibility = Visibility.Collapsed;
+        _running = false;
+        _hudHidden = false;
+        _hudTimer?.Stop();
+        Mouse.OverrideCursor = null;
         UpdateTitleButtons();
         if (autoStart) StartGame();
     }
@@ -2181,6 +2185,7 @@ public partial class PlayerControl : UserControl
         });
         PanelContent.Children.Add(body);
         PanelOverlay.Visibility = Visibility.Visible;
+        Mouse.OverrideCursor = null;
     }
 
     /// <summary>Esc 统一入口：关闭当前面板，或打开存档/读档/设置等系统菜单。</summary>
@@ -2231,7 +2236,7 @@ public partial class PlayerControl : UserControl
             {
                 Text = label,
                 FontFamily = new FontFamily("Microsoft YaHei UI"),
-                FontSize = 23,
+                FontSize = 28,
                 FontWeight = FontWeights.SemiBold,
                 Foreground = foreground,
                 HorizontalAlignment = HorizontalAlignment.Center,
@@ -2241,12 +2246,12 @@ public partial class PlayerControl : UserControl
             var button = new Button
             {
                 Content = content,
-                Width = 460,
-                Height = 58,
+                Width = 520,
+                Height = 66,
                 HorizontalAlignment = HorizontalAlignment.Left,
                 Margin = new Thickness(0, 0, 0, 10),
                 FontFamily = new FontFamily("Microsoft YaHei UI"),
-                FontSize = 23,
+                FontSize = 28,
                 FontWeight = FontWeights.SemiBold,
                 Cursor = Cursors.Hand,
                 Foreground = foreground,
@@ -3292,6 +3297,11 @@ public partial class PlayerControl : UserControl
 
     private void OnMouseMove(object sender, MouseEventArgs e)
     {
+        if (TitleScreen.Visibility == Visibility.Visible || EndScreen.Visibility == Visibility.Visible)
+        {
+            Mouse.OverrideCursor = null;
+            return;
+        }
         if (!_running) return;
         if (_hudHidden) ShowHud();
         else ResetHudIdle();
@@ -3314,6 +3324,15 @@ public partial class PlayerControl : UserControl
 
     private void HideHud()
     {
+        if (TitleScreen.Visibility == Visibility.Visible ||
+            EndScreen.Visibility == Visibility.Visible ||
+            PanelOverlay.Visibility == Visibility.Visible)
+        {
+            _hudHidden = false;
+            _hudTimer?.Stop();
+            Mouse.OverrideCursor = null;
+            return;
+        }
         _hudHidden = true;
         _hudTimer?.Stop();
         _hudTimer = null;
