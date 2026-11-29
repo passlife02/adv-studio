@@ -20,6 +20,13 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        NavScroll.PreviewMouseWheel += (_, e) =>
+        {
+            if (NavScroll.ScrollableHeight <= 0) return;
+            var target = Math.Clamp(NavScroll.VerticalOffset - e.Delta * 0.75, 0, NavScroll.ScrollableHeight);
+            NavScroll.ScrollToVerticalOffset(target);
+            e.Handled = true;
+        };
         BuildNav();
         AppState.ProjectChanged += UpdateProjectTitle;
         AppState.Themes.Apply(AppState.Themes.Current);

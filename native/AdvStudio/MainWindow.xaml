@@ -106,7 +106,11 @@
                                     ToolTip="折叠侧栏"/>
                         </Grid>
 
-                        <StackPanel x:Name="NavStack" Grid.Row="1"/>
+                        <ScrollViewer x:Name="NavScroll" Grid.Row="1" VerticalScrollBarVisibility="Auto"
+                                      HorizontalScrollBarVisibility="Disabled" PanningMode="VerticalOnly"
+                                      CanContentScroll="False">
+                            <StackPanel x:Name="NavStack"/>
+                        </ScrollViewer>
 
                         <StackPanel Grid.Row="2">
                             <Border x:Name="ThemeMini" Background="{DynamicResource GlassBrush}"
