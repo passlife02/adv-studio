@@ -64,6 +64,8 @@ native/
 $env:DOTNET_CLI_HOME="$pwd\.dotnet"
 $env:NUGET_PACKAGES="$pwd\.nuget"
 
+dotnet build native\AdvCore\AdvCore.csproj -c Release
+dotnet build native\AdvRuntime\AdvRuntime.csproj -c Release
 dotnet build native\AdvStudio\AdvStudio.csproj -c Release
 dotnet build native\AdvPlayer\AdvPlayer.csproj -c Release
 ```
