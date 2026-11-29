@@ -1,4 +1,4 @@
-<UserControl x:Class="AdvRuntime.PlayerControl"
+﻿<UserControl x:Class="AdvRuntime.PlayerControl"
              xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              Background="#05070B">
@@ -38,6 +38,44 @@
                 </Setter.Value>
             </Setter>
         </Style>
+        <Style x:Key="TitleButton" TargetType="Button">
+            <Setter Property="FontFamily" Value="Microsoft YaHei UI"/>
+            <Setter Property="FontSize" Value="15"/>
+            <Setter Property="FontWeight" Value="SemiBold"/>
+            <Setter Property="Foreground" Value="#F5F7FF"/>
+            <Setter Property="Background" Value="#1A2433"/>
+            <Setter Property="BorderBrush" Value="#55FFFFFF"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="8,0"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="Button">
+                        <Border x:Name="Bd" Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="5" Padding="{TemplateBinding Padding}">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"
+                                              TextElement.Foreground="{TemplateBinding Foreground}"
+                                              TextElement.FontFamily="{TemplateBinding FontFamily}"
+                                              TextElement.FontSize="{TemplateBinding FontSize}"
+                                              TextElement.FontWeight="{TemplateBinding FontWeight}"
+                                              TextOptions.TextRenderingMode="Grayscale"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="BorderBrush" Value="#FFCF87"/>
+                                <Setter TargetName="Bd" Property="Background" Value="#2A3548"/>
+                            </Trigger>
+                            <Trigger Property="IsPressed" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="#0E1520"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
     </UserControl.Resources>
     <Grid Background="#05070B">
         <Viewbox Stretch="Uniform">
@@ -133,33 +171,33 @@
                                 </Style>
                             </Button.Resources>
                         </Button>
-                        <Button x:Name="ContinueButton" Content="继续游戏" Width="360" Height="52"
+                        <Button x:Name="ContinueButton" Content="继续游戏" Width="360" Height="52" Style="{StaticResource TitleButton}"
                                 Margin="0,12,0,0" FontFamily="Microsoft YaHei UI" FontSize="20"
                                 Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                 BorderThickness="1" Cursor="Hand" Click="ContinueButton_Click"
                                 Visibility="Collapsed"/>
                         <WrapPanel HorizontalAlignment="Center" Width="440" Margin="0,14,0,0">
-                            <Button x:Name="ChapterButton" Content="章节选择" Width="80" Height="44"
+                            <Button x:Name="ChapterButton" Content="章节选择" Width="80" Height="44" Style="{StaticResource TitleButton}"
                                     FontFamily="Microsoft YaHei UI" FontSize="14" Padding="0"
                                     Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                     BorderThickness="1" Cursor="Hand" Click="ChapterButton_Click"
                                     Visibility="Collapsed" Margin="0,0,8,0"/>
-                            <Button x:Name="GalleryButton" Content="鉴赏" Width="80" Height="44"
+                            <Button x:Name="GalleryButton" Content="鉴赏" Width="80" Height="44" Style="{StaticResource TitleButton}"
                                     FontFamily="Microsoft YaHei UI" FontSize="15" Padding="0"
                                     Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                     BorderThickness="1" Cursor="Hand" Click="GalleryButton_Click"
                                     Margin="0,0,8,0"/>
-                            <Button x:Name="AchievementButton" Content="成就" Width="80" Height="44"
+                            <Button x:Name="AchievementButton" Content="成就" Width="80" Height="44" Style="{StaticResource TitleButton}"
                                     FontFamily="Microsoft YaHei UI" FontSize="15" Padding="0"
                                     Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                     BorderThickness="1" Cursor="Hand" Click="AchievementButton_Click"
                                     Margin="0,0,8,0"/>
-                            <Button x:Name="RouteButton" Content="路线" Width="80" Height="44"
+                            <Button x:Name="RouteButton" Content="路线" Width="80" Height="44" Style="{StaticResource TitleButton}"
                                     FontFamily="Microsoft YaHei UI" FontSize="15" Padding="0"
                                     Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                     BorderThickness="1" Cursor="Hand" Click="RouteButton_Click"
                                     Margin="0,0,8,0"/>
-                            <Button x:Name="SettingsTitleButton" Content="设置" Width="80" Height="44"
+                            <Button x:Name="SettingsTitleButton" Content="设置" Width="80" Height="44" Style="{StaticResource TitleButton}"
                                     FontFamily="Microsoft YaHei UI" FontSize="15" Padding="0"
                                     Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                     BorderThickness="1" Cursor="Hand" Click="Settings_Click"/>
@@ -175,11 +213,11 @@
                                    HorizontalAlignment="Center" Margin="0,0,0,18"/>
                         <TextBlock Text="感谢游玩" FontFamily="Microsoft YaHei UI" FontSize="64"
                                    Foreground="#EEF1FF" HorizontalAlignment="Center"/>
-                        <Button x:Name="BackTitleButton" Content="返回标题" Width="260" Height="54"
+                        <Button x:Name="BackTitleButton" Content="返回标题" Width="260" Height="54" Style="{StaticResource TitleButton}"
                                 Margin="0,44,0,0" FontFamily="Microsoft YaHei UI" FontSize="20"
                                 Foreground="#EEF1FF" Background="#1A2433" BorderBrush="#33FFFFFF"
                                 Cursor="Hand" Click="BackTitleButton_Click"/>
-                        <Button x:Name="NewGamePlusButton" Content="进入二周目" Width="260" Height="54"
+                        <Button x:Name="NewGamePlusButton" Content="进入二周目" Width="260" Height="54" Style="{StaticResource TitleButton}"
                                 Margin="0,12,0,0" FontFamily="Microsoft YaHei UI" FontSize="18"
                                 Foreground="#FFCF87" Background="#1A2433" BorderBrush="#33FFFFFF"
                                 Cursor="Hand" Click="NewGamePlus_Click"/>
